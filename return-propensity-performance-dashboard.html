@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Return Propensity Model — Status</title>
+<style>
+  :root {
+    --surface: #FCF9F4;
+    --elevated: #FFFFFF;
+    --sunken: #F8F8F6;
+    --alt: #F0ECE7;
+    --ink: #191A19;
+    --ink-muted: #656563;
+    --ink-subtle: #9A9A97;
+    --border: #E1E1DD;
+    --brand: #A94619;       /* palo-dark */
+    --clay: #A75742;
+    --green: #3A4B38;       /* tecovas-green */
+    --sage: #5B7E04;
+    --pacific: #69757C;
+    --desert: #E9A877;
+    --pine: #B6B28B;
+    --devils: #9EBCBD;
+    --orange: #C04D2D;
+    --serif: "borax-variable", Georgia, "Times New Roman", serif;
+    --sans: "mundial", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --alt-sans: "lorimer-no-2", "Segoe UI", Tahoma, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px 72px; }
+
+  /* Header */
+  header {
+    background: var(--green);
+    color: #fff;
+    padding: 30px 0 26px;
+    margin-bottom: 34px;
+  }
+  .header-inner { max-width: 1080px; margin: 0 auto; padding: 0 28px; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
+  .brandmark { font-family: var(--alt-sans); letter-spacing: 0.32em; font-size: 13px; font-weight: 700; text-transform: uppercase; opacity: 0.85; }
+  h1 { font-family: var(--serif); font-weight: 600; font-size: 32px; line-height: 1.1; margin-top: 8px; }
+  .sub { color: #DCE2D9; font-size: 15px; margin-top: 8px; max-width: 640px; }
+  .meta { text-align: right; font-size: 13px; color: #DCE2D9; }
+  .meta strong { color: #fff; }
+  .status-pill { display: inline-block; background: var(--desert); color: #3A2410; font-family: var(--alt-sans); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; padding: 5px 12px; border-radius: 999px; margin-bottom: 10px; }
+
+  /* Section */
+  section { margin-bottom: 40px; }
+  .eyebrow { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.16em; font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 6px; }
+  h2 { font-family: var(--serif); font-weight: 600; font-size: 23px; margin-bottom: 4px; }
+  .lead { color: var(--ink-muted); font-size: 15px; max-width: 760px; margin-bottom: 20px; }
+
+  .card { background: var(--elevated); border: 1px solid var(--border); border-radius: 14px; padding: 24px; }
+  .scope { display: flex; gap: 14px; align-items: flex-start; background: var(--alt); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+  .scope .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--brand); margin-top: 6px; flex: none; }
+  .scope p { font-size: 14.5px; color: var(--ink); }
+  .scope strong { color: var(--green); }
+
+  /* KPI cards */
+  .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 24px; }
+  .kpi { background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; padding: 18px 16px; }
+  .kpi .label { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.08em; font-size: 10.5px; color: var(--ink-muted); font-weight: 700; }
+  .kpi .num { font-family: var(--serif); font-size: 30px; font-weight: 600; margin: 8px 0 2px; color: var(--green); }
+  .kpi .num.brand { color: var(--brand); }
+  .kpi .foot { font-size: 12px; color: var(--ink-muted); }
+
+  /* Projected matrix */
+  .proj-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 26px; align-items: stretch; }
+
+  /* Confusion matrix — explicit grid: corner + 2 col-heads, then 2 labelled rows */
+  .cm-axis-top { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.12em; font-size: 11px; color: var(--ink-muted); font-weight: 700; text-align: center; margin: 2px 0 12px 92px; }
+  .cm { display: grid; grid-template-columns: 84px 1fr 1fr; gap: 8px; }
+  .cm .corner { } /* empty top-left */
+  .cm .col-head { align-self: end; text-align: center; font-family: var(--alt-sans); text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 700; padding-bottom: 4px; line-height: 1.3; }
+  .cm .row-head { align-self: center; text-align: right; font-family: var(--alt-sans); text-transform: uppercase; font-size: 10px; letter-spacing: 0.06em; color: var(--ink-muted); font-weight: 700; line-height: 1.3; padding-right: 2px; }
+  .cell { border-radius: 10px; padding: 16px 14px; color: #fff; display: flex; flex-direction: column; justify-content: center; min-height: 100px; }
+  .cell .ctag { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.05em; font-size: 10px; font-weight: 700; opacity: 0.9; }
+  .cell .cval { font-family: var(--serif); font-size: 29px; font-weight: 600; line-height: 1; margin: 6px 0 4px; }
+  .cell .cdesc { font-size: 11px; opacity: 0.92; line-height: 1.3; }
+  .cell.tp { background: var(--green); }
+  .cell.tn { background: var(--pacific); }
+  .cell.fp { background: var(--clay); }
+  .cell.fn { background: var(--orange); }
+
+  .readout { display: flex; flex-direction: column; gap: 12px; }
+  .readout-row { display: flex; gap: 12px; align-items: baseline; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .readout-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  .readout-row .big { font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--brand); flex: none; min-width: 86px; }
+  .readout-row .txt { font-size: 14px; color: var(--ink); }
+  .readout-row .txt span { color: var(--ink-muted); }
+
+  /* Visuals grid */
+  .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .viz { background: var(--elevated); border: 1px solid var(--border); border-radius: 14px; padding: 20px 22px; }
+  .viz h3 { font-family: var(--serif); font-size: 17px; font-weight: 600; margin-bottom: 2px; }
+  .viz .cap { font-size: 12.5px; color: var(--ink-muted); margin-bottom: 16px; }
+  .viz svg { width: 100%; height: auto; display: block; }
+
+  /* bars (label dist) */
+  .feat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 7px; }
+  .feat-row .fname { font-size: 11.5px; color: var(--ink); width: 132px; flex: none; text-align: right; font-variant-ligatures: none; }
+  .feat-row .ftrack { flex: 1; background: var(--sunken); border-radius: 4px; height: 14px; overflow: hidden; }
+  .feat-row .ffill { display: block; height: 100%; min-width: 2px; background: var(--brand); border-radius: 4px; }
+  .feat-row .fval { font-size: 11px; color: var(--ink-muted); width: 44px; flex: none; font-variant-numeric: tabular-nums; }
+  .feat-row.top .ffill { background: var(--orange); }
+
+  /* config */
+  .cfg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+  table.cfg { width: 100%; border-collapse: collapse; }
+  table.cfg th { text-align: left; font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; color: var(--ink-muted); padding: 0 0 10px; border-bottom: 1px solid var(--border); }
+  table.cfg td { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+  table.cfg td.k { color: var(--ink-muted); font-family: var(--sans); }
+  table.cfg td.v { text-align: right; font-family: "SF Mono", "Consolas", monospace; color: var(--green); font-weight: 600; }
+  .thresh { background: var(--green); color: #fff; border-radius: 14px; padding: 22px 24px; display: flex; flex-direction: column; justify-content: center; }
+  .thresh .label { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.1em; font-size: 11px; opacity: 0.85; font-weight: 700; }
+  .thresh .val { font-family: var(--serif); font-size: 52px; font-weight: 600; line-height: 1; margin: 8px 0; }
+  .thresh p { font-size: 13px; color: #DCE2D9; }
+  .pill-note { display:inline-block; background: var(--alt); border:1px solid var(--border); border-radius: 8px; padding: 10px 14px; font-size: 12.5px; color: var(--ink-muted); margin-top: 12px; }
+  .pill-note code { font-family: "SF Mono","Consolas",monospace; color: var(--brand); }
+
+  /* asks */
+  .asks { background: var(--alt); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; }
+  .asks ul { list-style: none; }
+  .asks li { font-size: 14px; padding: 10px 0 10px 26px; position: relative; border-bottom: 1px solid var(--border); }
+  .asks li:last-child { border-bottom: 0; }
+  .asks li::before { content: ""; position: absolute; left: 4px; top: 17px; width: 8px; height: 8px; border-radius: 50%; background: var(--brand); }
+
+  /* source sheet row */
+  .sheetrow { display: flex; align-items: center; gap: 12px; background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; flex-wrap: wrap; }
+  .sheetlabel { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; font-weight: 700; color: var(--ink-muted); flex: none; }
+  .sheetfield { flex: 1; min-width: 220px; font-size: 13.5px; color: var(--ink); padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--sunken); outline: none; word-break: break-all; }
+  .sheetfield:focus { border-color: var(--brand); background: #fff; }
+  .sheetfield:empty::before { content: attr(data-placeholder); color: var(--ink-subtle); }
+  .sheetopen { display: none; font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; font-weight: 700; color: #fff; background: var(--brand); padding: 8px 14px; border-radius: 8px; text-decoration: none; flex: none; }
+  .sheetopen:hover { background: var(--clay); }
+
+  /* feature chips */
+  .fcount { font-family: var(--alt-sans); font-size: 14px; font-weight: 700; color: #fff; background: var(--brand); border-radius: 999px; padding: 2px 11px; vertical-align: middle; margin-left: 6px; }
+  .feat-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .feat-group { background: var(--elevated); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+  .fg-head { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.08em; font-size: 11px; font-weight: 700; color: var(--ink-muted); margin-bottom: 14px; }
+  .fg-head span { color: #fff; background: var(--ink-muted); border-radius: 999px; padding: 1px 8px; font-size: 10px; margin-left: 4px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font-family: "SF Mono", "Consolas", monospace; font-size: 12px; padding: 5px 11px; border-radius: 7px; border: 1px solid var(--border); }
+  .chip.te { background: var(--western-sage, #E2EBE5); color: var(--green); border-color: #CBDDD0; }
+  .chip.num { background: var(--alt); color: var(--web-work, #482D19); border-color: #E3D8CC; }
+
+  /* code block */
+  .codewrap { background: var(--elevated); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .codebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--green); padding: 10px 16px; }
+  .codestatus { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; font-weight: 700; color: #DCE2D9; }
+  .codestatus.saved { color: #C9E3B8; }
+  .dlbtn { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; font-weight: 700; color: var(--green); background: #fff; border: none; border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+  .dlbtn:hover { background: var(--desert); }
+  .codeblock { margin: 0; padding: 18px 20px; min-height: 180px; font-family: "SF Mono", "Consolas", monospace; font-size: 12.5px; line-height: 1.55; color: var(--ink); background: #FBFAF7; white-space: pre-wrap; word-break: break-word; outline: none; }
+  .codeblock:focus { background: #fff; }
+  .codeblock:empty::before { content: attr(data-placeholder); color: var(--ink-subtle); }
+
+  /* interactive trade-off explorer */
+  .tradeoff { background: var(--elevated); border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; }
+  .slider-row { margin-bottom: 22px; }
+  .slabel { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 9px; }
+  .slabel .sname { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.07em; font-size: 12px; font-weight: 700; color: var(--ink-muted); }
+  .slabel .sval { font-family: var(--serif); font-size: 24px; font-weight: 600; color: var(--brand); font-variant-numeric: tabular-nums; }
+  input[type=range].slider { -webkit-appearance: none; appearance: none; width: 100%; height: 7px; border-radius: 999px; background: var(--surface-alt, #F0ECE7); outline: none; accent-color: var(--brand); cursor: pointer; }
+  input[type=range].slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(72,45,25,0.3); cursor: pointer; }
+  input[type=range].slider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--brand); border: 3px solid #fff; box-shadow: 0 1px 4px rgba(72,45,25,0.3); cursor: pointer; }
+  .srange { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-subtle); margin-top: 5px; font-variant-numeric: tabular-nums; }
+  .to-results { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 6px; padding-top: 22px; border-top: 1px solid var(--border); }
+  .to-tile { background: var(--surface-sunken, #F8F8F6); border-radius: 10px; padding: 14px 15px; }
+  .to-tile .tlabel { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; font-weight: 700; color: var(--ink-muted); }
+  .to-tile .tnum { font-family: var(--serif); font-size: 26px; font-weight: 600; color: var(--green); margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .to-tile .tnum.brand { color: var(--brand); }
+  .to-tile .tfoot { font-size: 11px; color: var(--ink-muted); }
+  .resetbtn { margin-top: 20px; font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; font-weight: 700; color: var(--green); background: var(--alt); border: 1px solid var(--border); border-radius: 9px; padding: 10px 16px; cursor: pointer; }
+  .resetbtn:hover { background: var(--desert); border-color: var(--desert); }
+
+  /* model tabs */
+  .tabbar { display: flex; gap: 6px; border-bottom: 2px solid var(--border); margin-bottom: 28px; }
+  .tabbtn { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 700; color: var(--ink-muted); background: none; border: none; padding: 13px 22px; cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+  .tabbtn:hover { color: var(--ink); }
+  .tabbtn.active { color: var(--brand); border-bottom-color: var(--brand); }
+  .tabbtn .tbsub { display: block; font-size: 10px; letter-spacing: 0.04em; font-weight: 600; color: var(--ink-subtle); margin-top: 2px; }
+  .tabbtn.active .tbsub { color: var(--clay); }
+  .tabpane[hidden] { display: none; }
+
+  /* multi-level tier matrix */
+  .ctxstrip { display: flex; flex-wrap: wrap; gap: 10px 28px; padding: 12px 16px; background: var(--green); color: #fff; border-radius: 10px; margin-bottom: 20px; font-size: 13px; }
+  .ctxstrip span { color: #DCE2D9; } .ctxstrip b { color: #fff; font-family: var(--serif); font-size: 16px; font-weight: 600; margin-right: 4px; }
+  .thr-sliders { margin-bottom: 22px; }
+  .tier { border: 1px solid var(--border); border-left-width: 4px; border-radius: 12px; padding: 16px 20px; margin-bottom: 14px; }
+  .tier.high { border-left-color: var(--brand); }
+  .tier.low { border-left-color: var(--desert); }
+  .tier.total { border-left-color: var(--green); background: var(--sunken); }
+  .tier-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tier-title { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.07em; font-size: 13px; font-weight: 700; color: var(--ink); }
+  .tier-sub { font-size: 12px; color: var(--ink-muted); }
+  .tier-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+  .tier.low .tier-grid { grid-template-columns: repeat(6, 1fr); }
+  .tier.total .tier-grid { grid-template-columns: repeat(4, 1fr); }
+  .tstat .sl { font-family: var(--alt-sans); text-transform: uppercase; letter-spacing: 0.05em; font-size: 9.5px; font-weight: 700; color: var(--ink-muted); }
+  .tstat .sv { font-family: var(--serif); font-size: 23px; font-weight: 600; color: var(--green); line-height: 1.1; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tstat .sv.brand { color: var(--brand); }
+  .tstat .sf { font-size: 10.5px; color: var(--ink-muted); margin-top: 2px; }
+  @media (max-width: 720px) { .tier-grid, .tier.low .tier-grid, .tier.total .tier-grid { grid-template-columns: repeat(2, 1fr); } }
+
+  footer { text-align: center; color: var(--ink-subtle); font-size: 12px; margin-top: 40px; }
+  @media (max-width: 860px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+    .proj-grid, .viz-grid, .cfg-grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    section, .card, .viz, .kpi, .asks, .thresh, .scope { break-inside: avoid; page-break-inside: avoid; }
+    h2, h3 { break-after: avoid; }
+    header { margin-bottom: 26px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Return Propensity Model — V5.0.3</h1>
+        <div class="sub">A model that scores eComm and retail orders on how likely they are to be returned within 90 days, so we can act before the sale is final.</div>
+      </div>
+      <div class="meta">
+        <span class="status-pill">In development</span><br>
+        <strong>Owner:</strong> Will Gum<br>
+        <strong>Updated:</strong> June 11, 2026
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <!-- SCOPE -->
+    <section>
+      <div class="scope">
+        <div class="dot"></div>
+        <p><strong>Scope:</strong> Two separate <strong>calibrated CatBoost models</strong>, one per channel. <strong>eComm</strong> (15.3% base return rate) runs a two-tier high/low flagging program; <strong>retail</strong> (7.6% base rate) runs a single-cut flag. Use the tabs below to switch models — each tab’s projected impact, score distribution, and diagnostics reflect that channel’s model.</p>
+      </div>
+    </section>
+
+    <!-- SOURCE DATA -->
+    <section>
+      <div class="sheetrow">
+        <span class="sheetlabel">Source sheet</span>
+        <span id="sheetfield" class="sheetfield" contenteditable="true" spellcheck="false" data-placeholder="Paste the Google Sheet link here…">https://drive.google.com/file/d/1s64CakU1Io8GHhRkt2ntCL0y2uNMuwLw/view?usp=sharing</span>
+        <a id="sheetopen" class="sheetopen" href="https://drive.google.com/file/d/1s64CakU1Io8GHhRkt2ntCL0y2uNMuwLw/view?usp=sharing" target="_blank" rel="noopener" style="display: inline;">Open ↗</a>
+      </div>
+    </section>
+
+    <!-- MODEL FEATURES -->
+    <section>
+      <div class="eyebrow">Inputs</div>
+      <h2>Model features <span class="fcount">25</span></h2>
+      <p class="lead">Every signal the models see (shared across both, except <em>store_name</em>, which only the retail model uses). CatBoost handles categoricals natively, so they go in raw — no target encoding. Grouped into categorical versus purely numerical or binary fields.</p>
+      <div class="feat-cols">
+        <div class="feat-group">
+          <div class="fg-head">Categorical (native) <span>11</span></div>
+          <div class="chips">
+            <span class="chip te">merchandise_department</span>
+            <span class="chip te">size</span>
+            <span class="chip te">width</span>
+            <span class="chip te">material</span>
+            <span class="chip te">color</span>
+            <span class="chip te">style</span>
+            <span class="chip te">shipping_state</span>
+            <span class="chip te">toe_shape</span>
+            <span class="chip te">order_dow</span>
+            <span class="chip te">order_month</span>
+            <span class="chip te">store_name</span>
+          </div>
+        </div>
+        <div class="feat-group">
+          <div class="fg-head">Numerical &amp; binary <span>14</span></div>
+          <div class="chips">
+            <span class="chip num">unit_price</span>
+            <span class="chip num">order_value</span>
+            <span class="chip num">cart_size</span>
+            <span class="chip num">style_cart_size</span>
+            <span class="chip num">discount_rate</span>
+            <span class="chip num">discount_amount</span>
+            <span class="chip num">size_bracket_count</span>
+            <span class="chip num">color_bracket_count</span>
+            <span class="chip num">customer_tenure_days</span>
+            <span class="chip num">prior_orders</span>
+            <span class="chip num">prior_returns</span>
+            <span class="chip num">prior_return_rate</span>
+            <span class="chip num">prior_exchanges</span>
+            <span class="chip num">is_new_customer</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODEL TABS -->
+    <div class="tabbar" role="tablist">
+      <button type="button" class="tabbtn active" id="tab-ecomm" data-pane="ecomm">eComm<span class="tbsub">15.3% return rate · two-tier</span></button>
+      <button type="button" class="tabbtn" id="tab-retail" data-pane="retail">Retail<span class="tbsub">7.6% return rate · single cut</span></button>
+    </div>
+
+    <!-- ===================== eComm PANE ===================== -->
+    <div class="tabpane" id="pane-ecomm">
+
+    <!-- PROJECTED IMPACT (eComm) -->
+    <section>
+      <div class="eyebrow">What this means in practice · interactive</div>
+      <h2>eComm projected impact — two-tier program on 10,000 orders</h2>
+      <p class="lead">Calibrated CatBoost scores feed a <strong>two-tier program</strong>: a <strong>high-risk</strong> tier (score ≥ 0.31) for confident catches, then a <strong>low-risk</strong> mop-up tier (0.13–0.31) for incremental recall. Drag the thresholds to explore — the tiers below update live. Defaults reproduce the current program.</p>
+
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr);">
+        <div class="kpi">
+          <div class="label">Total flagged</div>
+          <div class="num brand" id="kpiFlagged">3,688</div>
+          <div class="foot"><span id="kpiFlaggedPct">36.9%</span> of all orders</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Returns caught</div>
+          <div class="num" id="kpiCaught">1,337</div>
+          <div class="foot"><span id="kpiRecall">87.4%</span> recall</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Overall precision</div>
+          <div class="num brand" id="kpiPrec">36.3%</div>
+          <div class="foot">across both tiers</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Truly missed</div>
+          <div class="num" id="kpiMissed">193</div>
+          <div class="foot">caught by neither tier</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ctxstrip">
+          <span><b>15.3%</b> eComm return rate</span>
+          <span><b>10,000</b> orders</span>
+          <span><b>1,530</b> true returns</span>
+        </div>
+
+        <div class="thr-sliders">
+          <div class="slider-row">
+            <div class="slabel"><span class="sname">High-risk threshold</span><span class="sval" id="hiThrVal">≥ 0.33</span></div>
+            <input type="range" class="slider" id="hiThr" min="0.15" max="0.45" step="0.005" value="0.31" aria-label="High-risk threshold">
+            <div class="srange"><span>0.15</span><span>0.45</span></div>
+          </div>
+          <div class="slider-row">
+            <div class="slabel"><span class="sname">Low-risk floor</span><span class="sval" id="loThrVal">0.13</span></div>
+            <input type="range" class="slider" id="loThr" min="0.05" max="0.30" step="0.005" value="0.13" aria-label="Low-risk floor">
+            <div class="srange"><span>0.05</span><span>0.30</span></div>
+          </div>
+          <button type="button" class="resetbtn" id="resetBtn">↺ Reset to current program (0.31 / 0.13)</button>
+        </div>
+
+        <div class="tier high">
+          <div class="tier-head"><span class="tier-title">High-risk tier</span><span class="tier-sub">score <span id="hiThrSub">≥ 0.33</span> · confident catches</span></div>
+          <div class="tier-grid">
+            <div class="tstat"><div class="sl">Flagged</div><div class="sv" id="hiFlagged">999</div></div>
+            <div class="tstat"><div class="sl">True positives</div><div class="sv" id="hiTP">550</div><div class="sf">returns caught</div></div>
+            <div class="tstat"><div class="sl">False positives</div><div class="sv" id="hiFP">450</div><div class="sf">won’t return</div></div>
+            <div class="tstat"><div class="sl">Precision</div><div class="sv brand" id="hiPrec">55.0%</div></div>
+            <div class="tstat"><div class="sl">Recall</div><div class="sv" id="hiRecall">35.9%</div><div class="sf">of all 1,530</div></div>
+          </div>
+        </div>
+
+        <div class="tier low">
+          <div class="tier-head"><span class="tier-title">Low-risk tier</span><span class="tier-sub">incremental mop-up · score <span id="loRangeSub">0.13 – 0.33</span></span></div>
+          <div class="tier-grid">
+            <div class="tstat"><div class="sl">Dropped from high</div><div class="sv" id="loDropped">980</div><div class="sf">high tier missed</div></div>
+            <div class="tstat"><div class="sl">Flagged</div><div class="sv" id="loFlagged">2,689</div></div>
+            <div class="tstat"><div class="sl">True positives</div><div class="sv" id="loTP">787</div><div class="sf">incremental</div></div>
+            <div class="tstat"><div class="sl">False positives</div><div class="sv" id="loFP">1,901</div><div class="sf">won’t return</div></div>
+            <div class="tstat"><div class="sl">Precision</div><div class="sv brand" id="loPrec">29.3%</div></div>
+            <div class="tstat"><div class="sl">Recall</div><div class="sv" id="loRecall">80.3%</div><div class="sf">of mop-up pool</div></div>
+          </div>
+        </div>
+
+        <div class="tier total">
+          <div class="tier-head"><span class="tier-title">Total program</span><span class="tier-sub">both tiers combined</span></div>
+          <div class="tier-grid">
+            <div class="tstat"><div class="sl">Total flagged</div><div class="sv" id="totFlagged">3,688</div></div>
+            <div class="tstat"><div class="sl">Total TP</div><div class="sv" id="totTP">1,337</div><div class="sf"><span id="totRecall">87.4%</span> recall</div></div>
+            <div class="tstat"><div class="sl">Total FP</div><div class="sv" id="totFP">2,351</div><div class="sf">won’t return</div></div>
+            <div class="tstat"><div class="sl">Truly missed</div><div class="sv" id="totMissed">193</div><div class="sf">neither tier</div></div>
+          </div>
+        </div>
+
+        <div class="pill-note">Counts are exact at the measured thresholds (0.31 and 0.13). Other slider positions interpolate between measured anchor points and are approximate — share a fuller threshold → TP/FP table and I can make every position exact.</div>
+      </div>
+    </section>
+
+    <!-- SCORE DISTRIBUTION -->
+    <section>
+      <div class="eyebrow">Calibration</div>
+      <h2>eComm — label distribution by return score</h2>
+      <p class="lead">Where orders land on the calibrated score, split by what actually happened. Returns (salmon) make up a thin sliver at low scores and a growing share as the score climbs — that’s calibration working. The two dashed lines are the tier cuts; <strong>drag the sliders above and they move here too</strong>.</p>
+      <div class="viz" style="grid-column:1 / -1;">
+        <svg viewBox="0 0 720 360" role="img" aria-label="Histogram of eComm orders by return score, split by returned vs not returned">
+          <line x1="56" y1="312" x2="700" y2="312" stroke="#E1E1DD"></line>
+          <line x1="56" y1="18" x2="56" y2="312" stroke="#E1E1DD"></line>
+          <g id="histY"><text x="50" y="315" text-anchor="end" font-size="10" fill="#656563">0</text><line x1="56" x2="700" y1="210.6206896551724" y2="210.6206896551724" stroke="#F0ECE7"></line><text x="50" y="213.6206896551724" text-anchor="end" font-size="10" fill="#656563">1,000</text><line x1="56" x2="700" y1="109.24137931034483" y2="109.24137931034483" stroke="#F0ECE7"></line><text x="50" y="112.24137931034483" text-anchor="end" font-size="10" fill="#656563">2,000</text></g>
+          <!-- x labels -->
+          <text x="56" y="328" text-anchor="middle" font-size="10" fill="#656563">0.0</text>
+          <text x="184.8" y="328" text-anchor="middle" font-size="10" fill="#656563">0.1</text>
+          <text x="313.6" y="328" text-anchor="middle" font-size="10" fill="#656563">0.2</text>
+          <text x="442.4" y="328" text-anchor="middle" font-size="10" fill="#656563">0.3</text>
+          <text x="571.2" y="328" text-anchor="middle" font-size="10" fill="#656563">0.4</text>
+          <text x="700" y="328" text-anchor="middle" font-size="10" fill="#656563">0.5</text>
+          <text x="378" y="350" text-anchor="middle" font-size="11" fill="#191A19">Return score</text>
+          <text x="16" y="165" text-anchor="middle" font-size="11" fill="#191A19" transform="rotate(-90 16 165)">Volume</text>
+          <!-- bars drawn by JS -->
+          <g id="histBars"><rect x="102.08000000000001" y="32.39586206896553" width="14.099999999999994" height="279.6041379310345" fill="#69757C"></rect><rect x="102.08000000000001" y="28.137931034482733" width="14.099999999999994" height="4.2579310344827945" fill="#F6957D"></rect><rect x="118.18" y="223.8" width="14.099999999999994" height="88.19999999999999" fill="#69757C"></rect><rect x="118.18" y="220.75862068965517" width="14.099999999999994" height="3.041379310344837" fill="#F6957D"></rect><rect x="134.28" y="254.41655172413795" width="14.099999999999994" height="57.583448275862054" fill="#69757C"></rect><rect x="134.28" y="251.17241379310346" width="14.099999999999994" height="3.244137931034487" fill="#F6957D"></rect><rect x="150.38" y="263.03379310344826" width="14.099999999999994" height="48.96620689655174" fill="#69757C"></rect><rect x="150.38" y="259.28275862068966" width="14.099999999999994" height="3.751034482758598" fill="#F6957D"></rect><rect x="166.48000000000002" y="267.7986206896552" width="14.099999999999994" height="44.201379310344805" fill="#69757C"></rect><rect x="166.48000000000002" y="263.3379310344828" width="14.099999999999994" height="4.460689655172416" fill="#F6957D"></rect><rect x="182.57999999999998" y="269.6234482758621" width="14.099999999999994" height="42.376551724137926" fill="#69757C"></rect><rect x="182.57999999999998" y="264.35172413793106" width="14.099999999999994" height="5.271724137931017" fill="#F6957D"></rect><rect x="198.68" y="262.62827586206896" width="14.099999999999994" height="49.37172413793104" fill="#69757C"></rect><rect x="198.68" y="255.22758620689655" width="14.099999999999994" height="7.400689655172414" fill="#F6957D"></rect><rect x="214.78" y="271.44827586206895" width="14.099999999999994" height="40.551724137931046" fill="#69757C"></rect><rect x="214.78" y="264.35172413793106" width="14.099999999999994" height="7.096551724137896" fill="#F6957D"></rect><rect x="230.88000000000002" y="275.80758620689653" width="14.099999999999994" height="36.19241379310347" fill="#69757C"></rect><rect x="230.88000000000002" y="268.4068965517241" width="14.099999999999994" height="7.400689655172414" fill="#F6957D"></rect><rect x="246.98" y="279.05172413793105" width="14.099999999999994" height="32.948275862068954" fill="#69757C"></rect><rect x="246.98" y="271.44827586206895" width="14.099999999999994" height="7.6034482758620925" fill="#F6957D"></rect><rect x="263.08000000000004" y="281.4848275862069" width="14.099999999999994" height="30.515172413793096" fill="#69757C"></rect><rect x="263.08000000000004" y="273.4758620689655" width="14.099999999999994" height="8.008965517241393" fill="#F6957D"></rect><rect x="279.17999999999995" y="284.52620689655174" width="14.099999999999994" height="27.47379310344826" fill="#69757C"></rect><rect x="279.17999999999995" y="276.51724137931035" width="14.099999999999994" height="8.008965517241393" fill="#F6957D"></rect><rect x="295.28" y="289.08827586206894" width="14.099999999999994" height="22.91172413793106" fill="#69757C"></rect><rect x="295.28" y="281.58620689655174" width="14.099999999999994" height="7.502068965517196" fill="#F6957D"></rect><rect x="311.38" y="291.1158620689655" width="14.099999999999994" height="20.884137931034502" fill="#69757C"></rect><rect x="311.38" y="283.6137931034483" width="14.099999999999994" height="7.502068965517196" fill="#F6957D"></rect><rect x="327.48" y="293.8531034482759" width="14.099999999999994" height="18.146896551724126" fill="#69757C"></rect><rect x="327.48" y="286.6551724137931" width="14.099999999999994" height="7.197931034482792" fill="#F6957D"></rect><rect x="343.58" y="296.48896551724135" width="14.099999999999994" height="15.511034482758646" fill="#69757C"></rect><rect x="343.58" y="289.6965517241379" width="14.099999999999994" height="6.792413793103435" fill="#F6957D"></rect><rect x="359.68" y="298.3137931034483" width="14.099999999999994" height="13.68620689655171" fill="#69757C"></rect><rect x="359.68" y="291.7241379310345" width="14.099999999999994" height="6.5896551724138135" fill="#F6957D"></rect><rect x="375.78" y="300.03724137931033" width="14.099999999999994" height="11.96275862068967" fill="#69757C"></rect><rect x="375.78" y="293.75172413793103" width="14.099999999999994" height="6.285517241379296" fill="#F6957D"></rect><rect x="391.88" y="301.6593103448276" width="14.099999999999994" height="10.340689655172412" fill="#69757C"></rect><rect x="391.88" y="295.7793103448276" width="14.099999999999994" height="5.8799999999999955" fill="#F6957D"></rect><rect x="407.98" y="302.571724137931" width="14.099999999999994" height="9.428275862068972" fill="#69757C"></rect><rect x="407.98" y="296.7931034482759" width="14.099999999999994" height="5.778620689655156" fill="#F6957D"></rect><rect x="424.08" y="303.48413793103447" width="14.099999999999994" height="8.515862068965532" fill="#69757C"></rect><rect x="424.08" y="297.80689655172415" width="14.099999999999994" height="5.677241379310317" fill="#F6957D"></rect><rect x="440.18" y="304.90344827586205" width="14.099999999999994" height="7.096551724137953" fill="#69757C"></rect><rect x="440.18" y="299.8344827586207" width="14.099999999999994" height="5.068965517241338" fill="#F6957D"></rect><rect x="456.28" y="305.7144827586207" width="14.099999999999994" height="6.285517241379296" fill="#69757C"></rect><rect x="456.28" y="300.848275862069" width="14.099999999999994" height="4.8662068965517165" fill="#F6957D"></rect><rect x="472.38" y="306.82965517241377" width="14.099999999999994" height="5.170344827586234" fill="#69757C"></rect><rect x="472.38" y="302.36896551724135" width="14.099999999999994" height="4.460689655172416" fill="#F6957D"></rect><rect x="488.48" y="307.5393103448276" width="14.099999999999994" height="4.460689655172416" fill="#69757C"></rect><rect x="488.48" y="303.38275862068963" width="14.099999999999994" height="4.156551724137955" fill="#F6957D"></rect><rect x="504.58" y="308.14758620689656" width="14.099999999999994" height="3.8524137931034375" fill="#69757C"></rect><rect x="504.58" y="304.3965517241379" width="14.099999999999994" height="3.751034482758655" fill="#F6957D"></rect><rect x="520.6800000000001" y="308.8572413793103" width="14.099999999999994" height="3.1427586206896763" fill="#69757C"></rect><rect x="520.6800000000001" y="305.4103448275862" width="14.099999999999994" height="3.4468965517241372" fill="#F6957D"></rect><rect x="536.78" y="309.4655172413793" width="14.099999999999994" height="2.5344827586206975" fill="#69757C"></rect><rect x="536.78" y="306.42413793103447" width="14.099999999999994" height="3.041379310344837" fill="#F6957D"></rect><rect x="552.88" y="309.7696551724138" width="14.099999999999994" height="2.2303448275861797" fill="#69757C"></rect><rect x="552.88" y="306.9310344827586" width="14.099999999999994" height="2.8386206896552153" fill="#F6957D"></rect><rect x="568.98" y="310.0737931034483" width="14.099999999999994" height="1.9262068965517187" fill="#69757C"></rect><rect x="568.98" y="307.43793103448274" width="14.099999999999994" height="2.6358620689655368" fill="#F6957D"></rect><rect x="585.0799999999999" y="310.37793103448274" width="14.099999999999994" height="1.6220689655172578" fill="#69757C"></rect><rect x="585.0799999999999" y="307.9448275862069" width="14.099999999999994" height="2.4331034482758582" fill="#F6957D"></rect><rect x="601.18" y="310.68206896551726" width="14.099999999999994" height="1.31793103448274" fill="#69757C"></rect><rect x="601.18" y="308.451724137931" width="14.099999999999994" height="2.2303448275862365" fill="#F6957D"></rect><rect x="617.28" y="310.8848275862069" width="14.099999999999994" height="1.1151724137931183" fill="#69757C"></rect><rect x="617.28" y="308.95862068965516" width="14.099999999999994" height="1.9262068965517187" fill="#F6957D"></rect><rect x="633.38" y="310.9862068965517" width="14.099999999999994" height="1.013793103448279" fill="#69757C"></rect><rect x="633.38" y="309.16137931034484" width="14.099999999999994" height="1.8248275862068795" fill="#F6957D"></rect><rect x="649.48" y="311.2903448275862" width="14.099999999999994" height="0.709655172413818" fill="#69757C"></rect><rect x="649.48" y="309.7696551724138" width="14.099999999999994" height="1.5206896551723617" fill="#F6957D"></rect><rect x="665.5799999999999" y="311.391724137931" width="14.099999999999994" height="0.6082758620689788" fill="#69757C"></rect><rect x="665.5799999999999" y="310.1751724137931" width="14.099999999999994" height="1.2165517241379007" fill="#F6957D"></rect><rect x="681.68" y="311.69586206896554" width="14.099999999999994" height="0.30413793103446096" fill="#69757C"></rect><rect x="681.68" y="310.78344827586204" width="14.099999999999994" height="0.9124137931034966" fill="#F6957D"></rect></g>
+          <!-- threshold lines (repositioned live by the sliders) -->
+          <line id="histLoLine" x1="223.44" y1="18" x2="223.44" y2="312" stroke="#DDA01E" stroke-width="2" stroke-dasharray="6 4"></line>
+          <text id="histLoLab" x="223.44" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="#B07d12">Low 0.13</text>
+          <line id="histHiLine" x1="481.04" y1="18" x2="481.04" y2="312" stroke="#C0392B" stroke-width="2" stroke-dasharray="6 4"></line>
+          <text id="histHiLab" x="481.04" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="#C0392B">High 0.33</text>
+          <!-- legend -->
+          <rect x="556" y="40" width="13" height="13" rx="2" fill="#69757C"></rect>
+          <text x="575" y="51" font-size="11" fill="#191A19">Not returned</text>
+          <rect x="556" y="60" width="13" height="13" rx="2" fill="#F6957D"></rect>
+          <text x="575" y="71" font-size="11" fill="#191A19">Returned</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- MODEL PERFORMANCE VISUALS -->
+    <section>
+      <div class="eyebrow">How the model performs</div>
+      <h2>eComm — model diagnostics</h2>
+      <p class="lead">eComm model on a 10,209-order test set: <strong>AUC 0.820</strong>, <strong>PR-AUC 0.500</strong>. The two views below show ranking quality and which signals drive predictions.</p>
+
+      <div class="viz-grid">
+
+        <!-- ROC -->
+        <div class="viz">
+          <h3>ROC curve — AUC 0.820</h3>
+          <div class="cap">Ranking quality across all thresholds (PR-AUC 0.500, n = 10,209). An AUC of 0.820 means the model reliably scores a real return above a random kept order — a solid signal; the work is choosing where to cut.</div>
+          <svg viewBox="0 0 360 270" role="img" aria-label="ROC curve">
+            <line x1="50" y1="20" x2="50" y2="240" stroke="#E1E1DD"></line>
+            <line x1="50" y1="240" x2="340" y2="240" stroke="#E1E1DD"></line>
+            <!-- chance diagonal -->
+            <line x1="50" y1="240" x2="340" y2="20" stroke="#C2C2C0" stroke-width="1.4" stroke-dasharray="5 4"></line>
+            <!-- ROC curve: plot x=50+fpr*290, y=240-tpr*220 -->
+            <polyline fill="none" stroke="#A94619" stroke-width="2.6" stroke-linejoin="round" points="50,240 56,200 65,165 79,130 94,108 108,95 137,77 166,64 195,53 224,44 253,35 282,29 311,24 340,20"></polyline>
+            <text x="195" y="262" text-anchor="middle" font-size="10" fill="#656563">False positive rate</text>
+            <text x="16" y="130" text-anchor="middle" font-size="10" fill="#656563" transform="rotate(-90 16 130)">True positive rate</text>
+            <text x="44" y="244" text-anchor="end" font-size="9" fill="#656563">0</text>
+            <text x="44" y="24" text-anchor="end" font-size="9" fill="#656563">1</text>
+            <text x="340" y="252" text-anchor="middle" font-size="9" fill="#656563">1</text>
+            <rect x="232" y="210" width="100" height="22" rx="5" fill="#F0ECE7"></rect>
+            <text x="282" y="225" text-anchor="middle" font-size="11" font-weight="700" fill="#A94619">AUC = 0.820</text>
+          </svg>
+        </div>
+
+        <!-- Feature importances -->
+        <div class="viz">
+          <h3>Feature importances</h3>
+          <div class="cap">What drives the eComm score (gain, top 25). <em>merchandise_department</em> leads, then unit price, material and size — a category, value and fit story. <em>store_name</em> sits at zero (eComm has no store).</div>
+          <div id="feats">
+            <div class="feat-row top"><span class="fname">merchandise_department</span><span class="ftrack"><span class="ffill" style="width:100%"></span></span><span class="fval">14.0</span></div>
+            <div class="feat-row"><span class="fname">unit_price</span><span class="ftrack"><span class="ffill" style="width:84%"></span></span><span class="fval">11.8</span></div>
+            <div class="feat-row"><span class="fname">material</span><span class="ftrack"><span class="ffill" style="width:60%"></span></span><span class="fval">8.4</span></div>
+            <div class="feat-row"><span class="fname">size</span><span class="ftrack"><span class="ffill" style="width:59%"></span></span><span class="fval">8.3</span></div>
+            <div class="feat-row"><span class="fname">order_value</span><span class="ftrack"><span class="ffill" style="width:44%"></span></span><span class="fval">6.2</span></div>
+            <div class="feat-row"><span class="fname">shipping_state</span><span class="ftrack"><span class="ffill" style="width:36%"></span></span><span class="fval">5.1</span></div>
+            <div class="feat-row"><span class="fname">size_bracket_count</span><span class="ftrack"><span class="ffill" style="width:34%"></span></span><span class="fval">4.8</span></div>
+            <div class="feat-row"><span class="fname">color</span><span class="ftrack"><span class="ffill" style="width:33%"></span></span><span class="fval">4.6</span></div>
+            <div class="feat-row"><span class="fname">toe_shape</span><span class="ftrack"><span class="ffill" style="width:33%"></span></span><span class="fval">4.6</span></div>
+            <div class="feat-row"><span class="fname">customer_tenure_days</span><span class="ftrack"><span class="ffill" style="width:32%"></span></span><span class="fval">4.5</span></div>
+            <div class="feat-row"><span class="fname">prior_return_rate</span><span class="ftrack"><span class="ffill" style="width:30%"></span></span><span class="fval">4.2</span></div>
+            <div class="feat-row"><span class="fname">style</span><span class="ftrack"><span class="ffill" style="width:29%"></span></span><span class="fval">4.1</span></div>
+            <div class="feat-row"><span class="fname">width</span><span class="ftrack"><span class="ffill" style="width:23%"></span></span><span class="fval">3.2</span></div>
+            <div class="feat-row"><span class="fname">order_month</span><span class="ftrack"><span class="ffill" style="width:19%"></span></span><span class="fval">2.7</span></div>
+            <div class="feat-row"><span class="fname">cart_size</span><span class="ftrack"><span class="ffill" style="width:16%"></span></span><span class="fval">2.3</span></div>
+            <div class="feat-row"><span class="fname">order_dow</span><span class="ftrack"><span class="ffill" style="width:15%"></span></span><span class="fval">2.1</span></div>
+            <div class="feat-row"><span class="fname">discount_amount</span><span class="ftrack"><span class="ffill" style="width:14%"></span></span><span class="fval">1.9</span></div>
+            <div class="feat-row"><span class="fname">discount_rate</span><span class="ftrack"><span class="ffill" style="width:11%"></span></span><span class="fval">1.5</span></div>
+            <div class="feat-row"><span class="fname">prior_exchanges</span><span class="ftrack"><span class="ffill" style="width:9%"></span></span><span class="fval">1.3</span></div>
+            <div class="feat-row"><span class="fname">style_cart_size</span><span class="ftrack"><span class="ffill" style="width:8%"></span></span><span class="fval">1.1</span></div>
+            <div class="feat-row"><span class="fname">prior_orders</span><span class="ftrack"><span class="ffill" style="width:7%"></span></span><span class="fval">1.0</span></div>
+            <div class="feat-row"><span class="fname">prior_returns</span><span class="ftrack"><span class="ffill" style="width:6%"></span></span><span class="fval">0.8</span></div>
+            <div class="feat-row"><span class="fname">color_bracket_count</span><span class="ftrack"><span class="ffill" style="width:3%"></span></span><span class="fval">0.4</span></div>
+            <div class="feat-row"><span class="fname">is_new_customer</span><span class="ftrack"><span class="ffill" style="width:1%"></span></span><span class="fval">0.1</span></div>
+            <div class="feat-row"><span class="fname">store_name</span><span class="ftrack"><span class="ffill" style="width:0.5%"></span></span><span class="fval">0.0</span></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    </div><!-- /pane-ecomm -->
+
+    <!-- ===================== RETAIL PANE ===================== -->
+    <div class="tabpane" id="pane-retail" hidden="">
+
+    <!-- PROJECTED IMPACT (retail) -->
+    <section>
+      <div class="eyebrow">What this means in practice · interactive</div>
+      <h2>Retail projected impact — single-cut flag on 10,000 orders</h2>
+      <p class="lead">Retail uses a <strong>single calibrated cut</strong> (score ≥ 0.07) — no tiers. Drag the threshold to explore; the confusion matrix updates live. Default reproduces the current cut.</p>
+
+      <div class="kpis" style="grid-template-columns:repeat(4,1fr);">
+        <div class="kpi"><div class="label">Orders flagged</div><div class="num brand" id="r_kpiFlagged">2,356</div><div class="foot"><span id="r_kpiFlaggedPct">23.6%</span> of all orders</div></div>
+        <div class="kpi"><div class="label">Returns caught</div><div class="num" id="r_kpiCaught">471</div><div class="foot"><span id="r_kpiRecall">62.0%</span> recall</div></div>
+        <div class="kpi"><div class="label">Precision</div><div class="num brand" id="r_kpiPrec">20.0%</div><div class="foot">of flagged orders</div></div>
+        <div class="kpi"><div class="label">Returns missed</div><div class="num" id="r_kpiMissed">289</div><div class="foot">38.0% of returns</div></div>
+      </div>
+
+      <div class="card">
+        <div class="ctxstrip">
+          <span><b>7.6%</b> retail return rate</span>
+          <span><b>10,000</b> orders</span>
+          <span><b>760</b> true returns</span>
+        </div>
+
+        <div class="thr-sliders">
+          <div class="slider-row">
+            <div class="slabel"><span class="sname">Decision threshold</span><span class="sval" id="r_thrVal">≥ 0.07</span></div>
+            <input type="range" class="slider" id="r_thr" min="0.02" max="0.30" step="0.005" value="0.07" aria-label="Retail decision threshold">
+            <div class="srange"><span>0.02</span><span>0.30</span></div>
+          </div>
+          <button type="button" class="resetbtn" id="r_resetBtn">↺ Reset to current cut (0.07)</button>
+        </div>
+
+        <div class="proj-grid">
+          <div>
+            <div class="cm-axis-top">Model prediction →</div>
+            <div class="cm">
+              <div class="corner"></div>
+              <div class="col-head">Flagged<br>(predicted return)</div>
+              <div class="col-head">Not flagged</div>
+              <div class="row-head">Actually<br>returned</div>
+              <div class="cell tp"><span class="ctag">True positive</span><span class="cval" id="r_TP">471</span><span class="cdesc">Returns we correctly catch</span></div>
+              <div class="cell fn"><span class="ctag">False negative</span><span class="cval" id="r_FN">289</span><span class="cdesc">Returns we miss</span></div>
+              <div class="row-head">Actually<br>kept</div>
+              <div class="cell fp"><span class="ctag">False positive</span><span class="cval" id="r_FP">1,885</span><span class="cdesc">Flagged but didn’t return</span></div>
+              <div class="cell tn"><span class="ctag">True negative</span><span class="cval" id="r_TN">7,355</span><span class="cdesc">Correctly left alone</span></div>
+            </div>
+          </div>
+          <div class="readout">
+            <div class="readout-row"><div class="big" id="r_recall">62.0%</div><div class="txt"><strong>recall</strong> — share of the 760 returns caught. <span>At the 0.07 cut the model catches most returns but flags a lot of kept orders to do it.</span></div></div>
+            <div class="readout-row"><div class="big" id="r_prec">20.0%</div><div class="txt"><strong>precision</strong> — 1 in 5 flags is a real return. <span>Retail returns are rarer (7.6%), so precision is structurally lower than eComm.</span></div></div>
+            <div class="readout-row"><div class="big" id="r_flagShare">23.6%</div><div class="txt">of all orders <strong>flagged</strong> (<span id="r_flagCount">2,356</span> of 10,000). <span>Everything below 0.07 is left alone.</span></div></div>
+          </div>
+        </div>
+
+        <div class="pill-note">Counts are exact at the measured cut (0.07). Other slider positions interpolate between measured anchor points and are approximate — share a fuller threshold → TP/FP table to make every position exact.</div>
+      </div>
+    </section>
+
+    <!-- SCORE DISTRIBUTION (retail) -->
+    <section>
+      <div class="eyebrow">Calibration</div>
+      <h2>Retail — label distribution by return score</h2>
+      <p class="lead">Retail returns cluster hard at low scores, so the distribution is steeper than eComm. The dashed line is the single cut; <strong>drag the slider above and it moves here too</strong>.</p>
+      <div class="viz" style="grid-column:1 / -1;">
+        <svg viewBox="0 0 720 360" role="img" aria-label="Histogram of retail orders by return score">
+          <line x1="56" y1="312" x2="700" y2="312" stroke="#E1E1DD"></line>
+          <line x1="56" y1="18" x2="56" y2="312" stroke="#E1E1DD"></line>
+          <g id="rhistY"><text x="50" y="315" text-anchor="end" font-size="10" fill="#656563">0</text><line x1="56" x2="700" y1="184.17391304347825" y2="184.17391304347825" stroke="#F0ECE7"></line><text x="50" y="187.17391304347825" text-anchor="end" font-size="10" fill="#656563">2,000</text><line x1="56" x2="700" y1="56.34782608695653" y2="56.34782608695653" stroke="#F0ECE7"></line><text x="50" y="59.34782608695653" text-anchor="end" font-size="10" fill="#656563">4,000</text></g>
+          <text x="56" y="328" text-anchor="middle" font-size="10" fill="#656563">0.0</text>
+          <text x="184.8" y="328" text-anchor="middle" font-size="10" fill="#656563">0.1</text>
+          <text x="313.6" y="328" text-anchor="middle" font-size="10" fill="#656563">0.2</text>
+          <text x="442.4" y="328" text-anchor="middle" font-size="10" fill="#656563">0.3</text>
+          <text x="571.2" y="328" text-anchor="middle" font-size="10" fill="#656563">0.4</text>
+          <text x="700" y="328" text-anchor="middle" font-size="10" fill="#656563">0.5</text>
+          <text x="378" y="350" text-anchor="middle" font-size="11" fill="#191A19">Return score</text>
+          <text x="16" y="165" text-anchor="middle" font-size="11" fill="#191A19" transform="rotate(-90 16 165)">Volume</text>
+          <g id="rhistBars"><rect x="102.08000000000001" y="42.15913043478258" width="14.099999999999994" height="269.8408695652174" fill="#69757C"></rect><rect x="102.08000000000001" y="30.782608695652186" width="14.099999999999994" height="11.376521739130396" fill="#F6957D"></rect><rect x="118.18" y="166.91739130434783" width="14.099999999999994" height="145.08260869565217" fill="#69757C"></rect><rect x="118.18" y="158.6086956521739" width="14.099999999999994" height="8.308695652173924" fill="#F6957D"></rect><rect x="134.28" y="255.37304347826085" width="14.099999999999994" height="56.626956521739146" fill="#69757C"></rect><rect x="134.28" y="251.2826086956522" width="14.099999999999994" height="4.090434782608668" fill="#F6957D"></rect><rect x="150.38" y="282.66391304347826" width="14.099999999999994" height="29.33608695652174" fill="#69757C"></rect><rect x="150.38" y="280.04347826086956" width="14.099999999999994" height="2.6204347826086973" fill="#F6957D"></rect><rect x="166.48000000000002" y="294.6795652173913" width="14.099999999999994" height="17.320434782608686" fill="#69757C"></rect><rect x="166.48000000000002" y="292.82608695652175" width="14.099999999999994" height="1.853478260869565" fill="#F6957D"></rect><rect x="182.57999999999998" y="298.8978260869565" width="14.099999999999994" height="13.102173913043487" fill="#69757C"></rect><rect x="182.57999999999998" y="297.3" width="14.099999999999994" height="1.597826086956502" fill="#F6957D"></rect><rect x="198.68" y="301.9017391304348" width="14.099999999999994" height="10.098260869565195" fill="#69757C"></rect><rect x="198.68" y="300.495652173913" width="14.099999999999994" height="1.40608695652179" fill="#F6957D"></rect><rect x="214.78" y="303.6913043478261" width="14.099999999999994" height="8.308695652173924" fill="#69757C"></rect><rect x="214.78" y="302.4130434782609" width="14.099999999999994" height="1.2782608695652016" fill="#F6957D"></rect><rect x="230.88000000000002" y="305.4808695652174" width="14.099999999999994" height="6.519130434782596" fill="#69757C"></rect><rect x="230.88000000000002" y="304.3304347826087" width="14.099999999999994" height="1.150434782608727" fill="#F6957D"></rect><rect x="246.98" y="306.6313043478261" width="14.099999999999994" height="5.368695652173926" fill="#69757C"></rect><rect x="246.98" y="305.60869565217394" width="14.099999999999994" height="1.0226086956521385" fill="#F6957D"></rect><rect x="263.08000000000004" y="307.52608695652174" width="14.099999999999994" height="4.473913043478262" fill="#69757C"></rect><rect x="263.08000000000004" y="306.56739130434784" width="14.099999999999994" height="0.9586956521739012" fill="#F6957D"></rect><rect x="279.17999999999995" y="308.3569565217391" width="14.099999999999994" height="3.6430434782608927" fill="#69757C"></rect><rect x="279.17999999999995" y="307.52608695652174" width="14.099999999999994" height="0.8308695652173697" fill="#F6957D"></rect><rect x="295.28" y="308.93217391304347" width="14.099999999999994" height="3.0678260869565293" fill="#69757C"></rect><rect x="295.28" y="308.16521739130434" width="14.099999999999994" height="0.7669565217391323" fill="#F6957D"></rect><rect x="311.38" y="309.50739130434783" width="14.099999999999994" height="2.492608695652166" fill="#69757C"></rect><rect x="311.38" y="308.80434782608694" width="14.099999999999994" height="0.703043478260895" fill="#F6957D"></rect><rect x="327.48" y="309.95478260869567" width="14.099999999999994" height="2.045217391304334" fill="#69757C"></rect><rect x="327.48" y="309.31565217391307" width="14.099999999999994" height="0.6391304347826008" fill="#F6957D"></rect><rect x="343.58" y="310.3382608695652" width="14.099999999999994" height="1.6617391304347962" fill="#69757C"></rect><rect x="343.58" y="309.7630434782609" width="14.099999999999994" height="0.5752173913043066" fill="#F6957D"></rect><rect x="359.68" y="310.59391304347827" width="14.099999999999994" height="1.406086956521733" fill="#69757C"></rect><rect x="359.68" y="310.0826086956522" width="14.099999999999994" height="0.5113043478260693" fill="#F6957D"></rect><rect x="375.78" y="310.84956521739133" width="14.099999999999994" height="1.15043478260867" fill="#69757C"></rect><rect x="375.78" y="310.4021739130435" width="14.099999999999994" height="0.4473913043478319" fill="#F6957D"></rect><rect x="391.88" y="311.10521739130434" width="14.099999999999994" height="0.8947826086956638" fill="#69757C"></rect><rect x="391.88" y="310.7217391304348" width="14.099999999999994" height="0.38347826086953773" fill="#F6957D"></rect><rect x="407.98" y="311.23304347826087" width="14.099999999999994" height="0.7669565217391323" fill="#69757C"></rect><rect x="407.98" y="310.91347826086957" width="14.099999999999994" height="0.3195652173913004" fill="#F6957D"></rect><rect x="424.08" y="311.3608695652174" width="14.099999999999994" height="0.6391304347826008" fill="#69757C"></rect><rect x="424.08" y="311.10521739130434" width="14.099999999999994" height="0.25565217391306305" fill="#F6957D"></rect><rect x="440.18" y="311.48869565217393" width="14.099999999999994" height="0.5113043478260693" fill="#69757C"></rect><rect x="440.18" y="311.23304347826087" width="14.099999999999994" height="0.25565217391306305" fill="#F6957D"></rect><rect x="456.28" y="311.55260869565217" width="14.099999999999994" height="0.4473913043478319" fill="#69757C"></rect><rect x="456.28" y="311.3608695652174" width="14.099999999999994" height="0.19173913043476887" fill="#F6957D"></rect><rect x="472.38" y="311.61652173913046" width="14.099999999999994" height="0.38347826086953773" fill="#69757C"></rect><rect x="472.38" y="311.42478260869564" width="14.099999999999994" height="0.1917391304348257" fill="#F6957D"></rect><rect x="488.48" y="311.6804347826087" width="14.099999999999994" height="0.3195652173913004" fill="#69757C"></rect><rect x="488.48" y="311.48869565217393" width="14.099999999999994" height="0.19173913043476887" fill="#F6957D"></rect><rect x="504.58" y="311.74434782608694" width="14.099999999999994" height="0.25565217391306305" fill="#69757C"></rect><rect x="504.58" y="311.55260869565217" width="14.099999999999994" height="0.19173913043476887" fill="#F6957D"></rect><rect x="520.6800000000001" y="311.74434782608694" width="14.099999999999994" height="0.25565217391306305" fill="#69757C"></rect><rect x="520.6800000000001" y="311.61652173913046" width="14.099999999999994" height="0.12782608695647468" fill="#F6957D"></rect><rect x="536.78" y="311.80826086956523" width="14.099999999999994" height="0.19173913043476887" fill="#69757C"></rect><rect x="536.78" y="311.6804347826087" width="14.099999999999994" height="0.12782608695653153" fill="#F6957D"></rect><rect x="552.88" y="311.80826086956523" width="14.099999999999994" height="0.19173913043476887" fill="#69757C"></rect><rect x="552.88" y="311.6804347826087" width="14.099999999999994" height="0.12782608695653153" fill="#F6957D"></rect><rect x="568.98" y="311.87217391304347" width="14.099999999999994" height="0.12782608695653153" fill="#69757C"></rect><rect x="568.98" y="311.74434782608694" width="14.099999999999994" height="0.12782608695653153" fill="#F6957D"></rect><rect x="585.0799999999999" y="311.87217391304347" width="14.099999999999994" height="0.12782608695653153" fill="#69757C"></rect><rect x="585.0799999999999" y="311.74434782608694" width="14.099999999999994" height="0.12782608695653153" fill="#F6957D"></rect><rect x="601.18" y="311.87217391304347" width="14.099999999999994" height="0.12782608695653153" fill="#69757C"></rect><rect x="601.18" y="311.80826086956523" width="14.099999999999994" height="0.06391304347823734" fill="#F6957D"></rect><rect x="617.28" y="311.87217391304347" width="14.099999999999994" height="0.12782608695653153" fill="#69757C"></rect><rect x="617.28" y="311.80826086956523" width="14.099999999999994" height="0.06391304347823734" fill="#F6957D"></rect><rect x="633.38" y="311.87217391304347" width="14.099999999999994" height="0.12782608695653153" fill="#69757C"></rect><rect x="633.38" y="311.80826086956523" width="14.099999999999994" height="0.06391304347823734" fill="#F6957D"></rect><rect x="649.48" y="311.93608695652176" width="14.099999999999994" height="0.06391304347823734" fill="#69757C"></rect><rect x="649.48" y="311.87217391304347" width="14.099999999999994" height="0.06391304347829418" fill="#F6957D"></rect><rect x="665.5799999999999" y="311.93608695652176" width="14.099999999999994" height="0.06391304347823734" fill="#69757C"></rect><rect x="665.5799999999999" y="311.87217391304347" width="14.099999999999994" height="0.06391304347829418" fill="#F6957D"></rect><rect x="681.68" y="311.93608695652176" width="14.099999999999994" height="0.06391304347823734" fill="#69757C"></rect><rect x="681.68" y="311.87217391304347" width="14.099999999999994" height="0.06391304347829418" fill="#F6957D"></rect></g>
+          <line id="rhistLine" x1="146.16000000000003" y1="18" x2="146.16000000000003" y2="312" stroke="#DDA01E" stroke-width="2" stroke-dasharray="6 4"></line>
+          <text id="rhistLab" x="146.16000000000003" y="13" text-anchor="middle" font-size="10" font-weight="700" fill="#B07d12">Cut 0.07</text>
+          <rect x="556" y="40" width="13" height="13" rx="2" fill="#69757C"></rect>
+          <text x="575" y="51" font-size="11" fill="#191A19">Not returned</text>
+          <rect x="556" y="60" width="13" height="13" rx="2" fill="#F6957D"></rect>
+          <text x="575" y="71" font-size="11" fill="#191A19">Returned</text>
+        </svg>
+      </div>
+    </section>
+
+    <!-- MODEL DIAGNOSTICS (retail) -->
+    <section>
+      <div class="eyebrow">How the model performs</div>
+      <h2>Retail — model diagnostics</h2>
+      <p class="lead">Retail model on a 9,792-order test set: <strong>AUC 0.776</strong>, <strong>PR-AUC 0.253</strong>. Weaker than eComm — retail returns are rarer and harder to separate.</p>
+      <div class="viz-grid">
+        <div class="viz">
+          <h3>ROC curve — AUC 0.776</h3>
+          <div class="cap">Ranking quality across all thresholds (PR-AUC 0.253, n = 9,792). Solid but below eComm; the low PR-AUC reflects the 7.6% base rate.</div>
+          <svg viewBox="0 0 360 270" role="img" aria-label="Retail ROC curve">
+            <line x1="50" y1="20" x2="50" y2="240" stroke="#E1E1DD"></line>
+            <line x1="50" y1="240" x2="340" y2="240" stroke="#E1E1DD"></line>
+            <line x1="50" y1="240" x2="340" y2="20" stroke="#C2C2C0" stroke-width="1.4" stroke-dasharray="5 4"></line>
+            <polyline fill="none" stroke="#A94619" stroke-width="2.6" stroke-linejoin="round" points="50,240 56,205 65,174 79,141 94,119 108,106 137,86 166,68 195,55 224,44 253,35 282,29 311,24 340,20"></polyline>
+            <text x="195" y="262" text-anchor="middle" font-size="10" fill="#656563">False positive rate</text>
+            <text x="16" y="130" text-anchor="middle" font-size="10" fill="#656563" transform="rotate(-90 16 130)">True positive rate</text>
+            <text x="44" y="244" text-anchor="end" font-size="9" fill="#656563">0</text>
+            <text x="44" y="24" text-anchor="end" font-size="9" fill="#656563">1</text>
+            <text x="340" y="252" text-anchor="middle" font-size="9" fill="#656563">1</text>
+            <rect x="232" y="210" width="100" height="22" rx="5" fill="#F0ECE7"></rect>
+            <text x="282" y="225" text-anchor="middle" font-size="11" font-weight="700" fill="#A94619">AUC = 0.776</text>
+          </svg>
+        </div>
+        <div class="viz">
+          <h3>Feature importances</h3>
+          <div class="cap">What drives the retail score (gain, top 25). <em>unit_price</em> dominates, then order value and <em>store_name</em> — physical-store signal the eComm model never sees.</div>
+          <div id="rfeats">
+            <div class="feat-row top"><span class="fname">unit_price</span><span class="ftrack"><span class="ffill" style="width:100%"></span></span><span class="fval">16.2</span></div>
+            <div class="feat-row"><span class="fname">order_value</span><span class="ftrack"><span class="ffill" style="width:49%"></span></span><span class="fval">8.0</span></div>
+            <div class="feat-row"><span class="fname">store_name</span><span class="ftrack"><span class="ffill" style="width:41%"></span></span><span class="fval">6.7</span></div>
+            <div class="feat-row"><span class="fname">cart_size</span><span class="ftrack"><span class="ffill" style="width:40%"></span></span><span class="fval">6.4</span></div>
+            <div class="feat-row"><span class="fname">order_month</span><span class="ftrack"><span class="ffill" style="width:35%"></span></span><span class="fval">5.6</span></div>
+            <div class="feat-row"><span class="fname">size</span><span class="ftrack"><span class="ffill" style="width:31%"></span></span><span class="fval">5.0</span></div>
+            <div class="feat-row"><span class="fname">material</span><span class="ftrack"><span class="ffill" style="width:29%"></span></span><span class="fval">4.7</span></div>
+            <div class="feat-row"><span class="fname">size_bracket_count</span><span class="ftrack"><span class="ffill" style="width:28%"></span></span><span class="fval">4.6</span></div>
+            <div class="feat-row"><span class="fname">style</span><span class="ftrack"><span class="ffill" style="width:27%"></span></span><span class="fval">4.3</span></div>
+            <div class="feat-row"><span class="fname">order_dow</span><span class="ftrack"><span class="ffill" style="width:25%"></span></span><span class="fval">4.1</span></div>
+            <div class="feat-row"><span class="fname">color</span><span class="ftrack"><span class="ffill" style="width:25%"></span></span><span class="fval">4.0</span></div>
+            <div class="feat-row"><span class="fname">style_cart_size</span><span class="ftrack"><span class="ffill" style="width:22%"></span></span><span class="fval">3.6</span></div>
+            <div class="feat-row"><span class="fname">shipping_state</span><span class="ftrack"><span class="ffill" style="width:22%"></span></span><span class="fval">3.5</span></div>
+            <div class="feat-row"><span class="fname">toe_shape</span><span class="ftrack"><span class="ffill" style="width:21%"></span></span><span class="fval">3.4</span></div>
+            <div class="feat-row"><span class="fname">merchandise_department</span><span class="ftrack"><span class="ffill" style="width:20%"></span></span><span class="fval">3.2</span></div>
+            <div class="feat-row"><span class="fname">width</span><span class="ftrack"><span class="ffill" style="width:18%"></span></span><span class="fval">2.9</span></div>
+            <div class="feat-row"><span class="fname">customer_tenure_days</span><span class="ftrack"><span class="ffill" style="width:17%"></span></span><span class="fval">2.8</span></div>
+            <div class="feat-row"><span class="fname">prior_return_rate</span><span class="ftrack"><span class="ffill" style="width:17%"></span></span><span class="fval">2.7</span></div>
+            <div class="feat-row"><span class="fname">discount_amount</span><span class="ftrack"><span class="ffill" style="width:15%"></span></span><span class="fval">2.5</span></div>
+            <div class="feat-row"><span class="fname">prior_exchanges</span><span class="ftrack"><span class="ffill" style="width:11%"></span></span><span class="fval">1.8</span></div>
+            <div class="feat-row"><span class="fname">discount_rate</span><span class="ftrack"><span class="ffill" style="width:8%"></span></span><span class="fval">1.3</span></div>
+            <div class="feat-row"><span class="fname">prior_orders</span><span class="ftrack"><span class="ffill" style="width:5%"></span></span><span class="fval">0.8</span></div>
+            <div class="feat-row"><span class="fname">color_bracket_count</span><span class="ftrack"><span class="ffill" style="width:3%"></span></span><span class="fval">0.5</span></div>
+            <div class="feat-row"><span class="fname">prior_returns</span><span class="ftrack"><span class="ffill" style="width:2%"></span></span><span class="fval">0.4</span></div>
+            <div class="feat-row"><span class="fname">is_new_customer</span><span class="ftrack"><span class="ffill" style="width:1%"></span></span><span class="fval">0.1</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    </div><!-- /pane-retail -->
+
+    <!-- MODEL CONFIG -->
+    <section>
+      <div class="eyebrow">Under the hood</div>
+      <h2>Model configuration</h2>
+      <p class="lead">Two separate <strong>CatBoostClassifier</strong> models — gradient-boosted trees with native categorical handling and probability calibration — one per channel. eComm runs a two-tier high/low program; retail runs a single cut.</p>
+      <div class="card">
+        <div class="cfg-grid">
+          <div>
+            <table class="cfg">
+              <tbody><tr><th>Both models</th><th style="text-align:right;">Value</th></tr>
+              <tr><td class="k">Algorithm</td><td class="v">CatBoostClassifier ×2</td></tr>
+              <tr><td class="k">Categorical handling</td><td class="v">native</td></tr>
+              <tr><td class="k">Probability calibration</td><td class="v">enabled</td></tr>
+              <tr><td class="k">Hyperparameters</td><td class="v">pending</td></tr>
+            </tbody></table>
+          </div>
+          <div>
+            <table class="cfg">
+              <tbody><tr><th>Channels &amp; cuts</th><th style="text-align:right;">Value</th></tr>
+              <tr><td class="k">eComm — high / low</td><td class="v">≥ 0.31 / 0.13–0.31</td></tr>
+              <tr><td class="k">Retail — single cut</td><td class="v">≥ 0.07</td></tr>
+              <tr><td class="k">Base return rates</td><td class="v">15.3% / 7.6%</td></tr>
+              <tr><td class="k">Test sets</td><td class="v">10,209 / 9,792</td></tr>
+            </tbody></table>
+          </div>
+        </div>
+        <div class="pill-note">Probabilities are <strong>calibrated</strong> so a score reads as a true return likelihood — essential when thresholds carry business meaning. CatBoost hyperparameters (depth, iterations, learning rate, calibration method) can be added here once finalized.</div>
+      </div>
+    </section>
+
+    <!-- ASKS -->
+    <section>
+      <div class="eyebrow">To sharpen the next version</div>
+      <h2>Information that would help</h2>
+      <div class="asks">
+        <ul>
+          <li><strong>Cost of action vs. cost of a return.</strong> What does acting on a flagged order cost us, and what does a return cost? That defines the right threshold far better than precision/recall alone.</li>
+          <li><strong>What each flag’s action is.</strong> eComm’s high vs. low tier (and retail’s single flag) should likely trigger different interventions. Defining them tells us whether the false flags — concentrated in the loose low/single tiers — are cheap enough to be worth the extra recall.</li>
+          <li><strong>Full threshold → TP/FP tables (per channel).</strong> The slider explorers interpolate between the measured cut points. A denser table of scores for each model would let me make every slider position exact.</li>
+          <li><strong>Target operating point per channel.</strong> Is the goal to catch as many returns as possible, or to keep flags clean? I can tune each model’s thresholds to whichever the business prefers.</li>
+          <li><strong>Time window of the data.</strong> Confirming the train/test period and that the 15.3% (eComm) and 7.6% (retail) base rates are current and seasonally representative.</li>
+          <li><strong>Deployment intent.</strong> Batch scoring vs. real-time at checkout / point of sale — affects which features stay available at prediction time.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- MODEL CODE -->
+    <section>
+      <div class="eyebrow">Source query</div>
+      <h2>Feature extraction query</h2>
+      <p class="lead">Paste your feature extraction query into the block below. It saves into the page as you paste — then use <strong>Download this page</strong> to send the whole dashboard, query included, as a single HTML file.</p>
+      <div class="codewrap">
+        <div class="codebar">
+          <span id="codestatus" class="codestatus saved">Saved to page ✓</span>
+          <button id="dlbtn" class="dlbtn" type="button">↓ Download this page (.html)</button>
+        </div>
+        <pre id="codeblock" class="codeblock" contenteditable="true" spellcheck="false" data-placeholder="-- Paste your feature extraction query here…">-- =============================================================================<br>-- RETURN PROPENSITY — FEATURE EXTRACTION [CatBoost native-categorical revision]<br>-- Target warehouse: tecovas-prod-edw.core<br>-- =============================================================================<br>-- MODELING NOTES:<br>--   * This query emits RAW categorical columns (NOT target encodings). CatBoost has<br>--     native categorical handling, and feeding them raw categoricals<br>--     is strictly better than pre-encoding:<br>--       - CatBoost: pass these columns in `cat_features`. It applies ordered target<br>--         statistics internally, which is leakage-safe by construction and generally<br>--         stronger than a manual smoothed target encoding.<br>--       - For high-cardinality columns (style, shipping_state, color), tune LGBM's<br>--         `max_cat_threshold`, `cat_smooth`, and `min_data_per_group` to control<br>--         overfitting; CatBoost is robust to these out of the box.<br>--   * If you ever run XGBoost on this matrix you MUST set enable_categorical=True and<br>--     cast the raw columns to `category` — XGBoost has no implicit categorical handling.<br>--   * Categorical columns emitted: channel_type, merchandise_department, style, color,<br>--     material, toe_shape (footwear-only; NULL elsewhere), shipping_state, size, width,<br>--     order_month, order_dow. NULLs are fine — both libraries treat missing as its own<br>--     category.<br>-- =============================================================================<br>-- VERSION 5.0.3:<br>--  * ADDED order_value (gross_sales_amount by cart) as a numeric feature.<br>--  * Version 5.0.2 was scrapped due to the removal of two features that, upon further analysis, were found to have non-trivial predictive value and business relevance.<br>--  * REMOVED prior_kept_same_size and days_since_last_order ENTIRELY (5.0.1 dropped them only at the Python layer; they still lived in the SQL). <br>--    The kept_size_hist CTE and its join are deleted, and most_recent_prior_order_date is dropped from cust_hist.<br>--  * Some small organizational changes to the SQL for clarity, but no material changes to the feature logic beyond the re-addition of the removed features.<br>-- VERSION 5.0.1:<br>--  * This version provides no major changes to the feature extraction logic, but the Python <br>--    script splits the data by channel and trains separate models for retail vs eComm, allowing <br>--    for channel-specific feature importance and patterns. The `channel_type` column is removed <br>--    as a feature and handled as a partition key instead. <br>--  * This change is due to channel-specific return behavior and varying feature importance <br>--    across channels; separate models allow us to capture these nuances more effectively and improve overall predictive performance.<br>--  * NEW FEATURE: store_name. This is meant to be a retail-specific label, but a label exists <br>--    for eComm orders as well (mostly from returns initiated via customer service rather than <br>--    online self-service). This is a RAW categorical feature, so the model can learn any signal it carries without risk of leakage.<br>--  * REMOVED FEATURES: prior_kept_same_size, days_since_last_order - model performance was not <br>--    materially impacted by their removal, and this simplifies the feature set and reduces the <br>--    data freshness lag (no need to wait for a customer's next order to update their return propensity after a kept-in-size purchase).<br>--  * These features have been removed at the Python script level only - they still exist in the SQL <br>--    for reference and potential future use, but they are no longer selected in the final output.<br>--  * Hash-based sampling strategy added to the QUALIFY clause for more efficient and reproducible <br>--    sampling at scale with custom seed implementation.<br>-- VERSION 4.1.1:<br>--  * QUALIFY amended to include Google's built in FARM_FINGERPRINT function for more efficient random sampling at scale. <br>--    This is a deterministic hash function that produces a consistent "random" value for each input, allowing for <br>--    reproducible sampling without the overhead of generating random numbers on the fly. <br>--    The sample size can be adjusted with the `sample_rows` variable.<br>-- VERSION 4.1.0:<br>--  * NEW NEGATIVE FEATURE: prior_kept_same_size — per ORDER LINE, the count of this customer's<br>--    prior KEPT order lines (return_qty = 0) in the SAME size+width combo, over a 3-year<br>--    point-in-time lookback (strictly earlier days; the line's own / same-day rows are<br>--    excluded).<br>--    SIGNAL: a customer who has repeatedly kept a given size+width has a *validated* fit<br>--    for it — a strong NEGATIVE predictor of return on a new line in that same size. The<br>--    raw `size`/`width` categoricals only carry population-level fit signal; this carries<br>--    per-customer, per-size fit confidence, which is the dominant driver of fit-related<br>--    returns in footwear/apparel. New customers and never-before-bought sizes get 0<br>--    (size-specific cold-start, complementary to is_new_customer / prior_return_rate).<br>--  * ADDED days_since_last_order, which captures recency of customer engagement and is likely<br>--  * ADDED customer_tenure_days, which captures customer lifecycle stage and is likely predictive of <br>--    return propensity (e.g. new customers may be more likely to return due to fit uncertainty, while <br>--    very tenured customers may be more likely to return due to looser return habits).<br>-- VERSION 4.0.2:<br>--  * CATEGORICAL STRATEGY CHANGE: removed all nine point-in-time target encodings<br>--    (style / color / state / material / department / fit / toe / month / dow). Those<br>--    columns are now emitted RAW for LightGBM / CatBoost native categorical handling.<br>--  * Removed `te_smoothing` and the `base_rate` smoothing prior — only the TEs used them.<br>--  * Restored raw `size` and `width` (previously folded into fit_te) plus raw<br>--    `merchandise_department`; the model now learns the department x size x width<br>--    interaction directly via tree splits.<br>--  * Replaced the derived `is_ecomm` binary with raw `channel_type` (categorical).<br>--  * LABEL BUG FIX: parenthesized the return/exchange OR so the 90-day window now<br>--    applies to BOTH return and exchange events. Previously, operator precedence<br>--    (AND binds tighter than OR) meant the window applied ONLY to exchanges, so<br>--    returns at ANY latency were labeled positive — contaminating the label and every<br>--    feature built on it. See the inline note at the label.<br>-- VERSION 4.0.1:<br>--  * REMOVED FOOTWEAR FILTER: singular model now applies to all orders<br>-- VERSION 4.0.0:<br>--  * MAIN FIX: is_real_order removed as a filter<br>--  * return definition changed from any return event to return OR exchange events (both are costly for the business, and we want to capture both in the propensity model)<br>--  * model includes both retail and eComm orders - increase tree depth by 1 to allow for channel interaction effects (e.g. certain styles may only be return-prone in eComm, not retail)<br>--  * label window start moved back 1 year to pull more historical data for training (3 years total, with 3-year history lookback)<br>--  * added order_month for seasonality capture (month of order placement)<br>--  * added order_dow for day-of-week patterns<br>-- =============================================================================<br><br>DECLARE label_start    DATE  DEFAULT DATE_SUB(CURRENT_DATE(), INTERVAL 3 YEAR);<br>DECLARE label_end      DATE  DEFAULT DATE_SUB(CURRENT_DATE(), INTERVAL 90 DAY);<br>DECLARE history_start  DATE  DEFAULT DATE_SUB(CURRENT_DATE(), INTERVAL 3 YEAR);<br>DECLARE sample_rows    INT64 DEFAULT 100000;   -- pull the full 100000 if exporting to CSV/BigQuery (not Sheets)<br><br>WITH<br>-- 1) Collapse transaction events to one row per order line --------------------<br>line_base AS (<br>  SELECT<br>    o.shopify_order_line_id,<br>    ANY_VALUE(o.shopify_order_id)        AS shopify_order_id,<br>    ANY_VALUE(o.shopify_customer_id)     AS shopify_customer_id,<br>    ANY_VALUE(o.order_created_date)      AS order_created_date,<br>    ANY_VALUE(o.channel_type)            AS channel_type,<br>    ANY_VALUE(o.merchandise_department)  AS merchandise_department,<br>    ANY_VALUE(o.style)                   AS style,<br>    ANY_VALUE(o.color)                   AS color,<br>    ANY_VALUE(o.material)                AS material,<br>    ANY_VALUE(o.toe_shape)               AS toe_shape,<br>    ANY_VALUE(o.size)                    AS size,<br>    ANY_VALUE(o.width)                   AS width,<br>    ANY_VALUE(o.store_name)              AS store_name,<br>    SUM(o.gross_product_quantity)        AS gross_qty,<br>    SUM(o.return_quantity)               AS return_qty,<br>    SUM(o.exchanged_quantity)            AS exchanged_qty,<br>    SUM(o.gross_sales_amount)            AS gross_sales_amount,<br>    ABS(SUM(o.discounts))                AS discount_amount,<br>    -- LABEL: any return OR exchange event within 90 days of placement.<br>    -- NOTE (v4.0.1b fix): the OR is now parenthesized so the 90-day window applies to<br>    -- BOTH branches. Without the parens, AND's higher precedence bound the window only<br>    -- to exchanges, so returns at any latency leaked in as positives.<br>    MAX(CASE<br>          WHEN (o.return_quantity &gt; 0 OR o.exchanged_quantity &gt; 0)<br>           AND DATE_DIFF(o.effective_date, o.order_created_date, DAY) BETWEEN 0 AND 90<br>          THEN 1 ELSE 0<br>        END)                             AS returned_within_90d -- (returned OR exchanged) AND within 90 days<br>  FROM `tecovas-prod-edw.core.orders` o<br>  WHERE o.order_created_date &gt;= history_start<br>    AND channel_type != 'Corporate Sales'<br>    AND channel_type != 'Wholesale'<br>    AND channel_type != 'Event'<br>    AND shopify_customer_id &gt; 0   -- filter out test orders with null customer ID; these are mostly returns/exchanges without a corresponding real order, which would leak in as positives and contaminate the label<br>  GROUP BY o.shopify_order_line_id<br>),<br><br>-- 2) One shipping_state per order (customer_shipments can fan out) ------------<br>shipments AS (<br>  SELECT shopify_order_id, ANY_VALUE(shipping_state) AS shipping_state<br>  FROM `tecovas-prod-edw.core.customer_shipments`<br>  GROUP BY shopify_order_id<br>),<br><br>-- 3) Line table enriched with shipping_state ---------------------------------<br>line_ctx AS (<br>  SELECT lb.*, s.shipping_state<br>  FROM line_base lb<br>  LEFT JOIN shipments s USING (shopify_order_id)<br>),<br><br>-- 4) Order-level aggregates --------------------------------------------------<br>order_agg AS (<br>  SELECT<br>    shopify_order_id,<br>    ANY_VALUE(shopify_customer_id)        AS shopify_customer_id,<br>    ANY_VALUE(order_created_date)         AS order_created_date,<br>    COUNT(DISTINCT shopify_order_line_id) AS cart_size,<br>    COUNT(DISTINCT style)                 AS style_cart_size,<br>    SUM(gross_sales_amount)               AS order_value,<br>    SUM(gross_qty)                        AS order_gross_qty,<br>    SUM(return_qty)                       AS order_return_qty,<br>    SUM(exchanged_qty)                    AS order_exchanged_qty<br>  FROM line_base<br>  GROUP BY shopify_order_id<br>),<br><br>-- 5) Bracketing --------------------------------------------------------------<br>-- size bracketing: # of size/width combos of the same style+color in the order<br>size_bracket AS (<br>  SELECT shopify_order_id, style, color,<br>         COUNT(DISTINCT CONCAT(CAST(size AS STRING), '-', CAST(width AS STRING))) AS size_bracket_count<br>  FROM line_base<br>  GROUP BY shopify_order_id, style, color<br>),<br>-- color bracketing: # of colors of the same style+size+width in the order<br>color_bracket AS (<br>  SELECT shopify_order_id, style, size, width,<br>         COUNT(DISTINCT color) AS color_bracket_count<br>  FROM line_base<br>  GROUP BY shopify_order_id, style, size, width<br>),<br><br>-- 6) Customer history (point-in-time, 3y lookback, STRICTLY earlier days) -----<br>cust_orders AS (<br>  SELECT<br>    shopify_customer_id,<br>    shopify_order_id,<br>    order_created_date,<br>    UNIX_DATE(order_created_date)                          AS day_num,<br>    order_gross_qty,<br>    order_return_qty,<br>    order_exchanged_qty,<br>    CASE WHEN order_return_qty &gt; 0 THEN 1 ELSE 0 END       AS order_returned<br>  FROM order_agg<br>),<br>cust_hist AS (<br>  SELECT<br>    shopify_order_id,<br>    COALESCE(COUNT(*)                 OVER w, 0) AS prior_orders,<br>    COALESCE(SUM(order_returned)      OVER w, 0) AS prior_returns,<br>    COALESCE(SUM(order_gross_qty)     OVER w, 0) AS prior_units,<br>    COALESCE(SUM(order_return_qty)    OVER w, 0) AS prior_return_units,<br>    COALESCE(SUM(order_exchanged_qty) OVER w, 0) AS prior_exchanges,<br>    MIN(order_created_date) OVER w AS earliest_prior_order_date<br>  FROM cust_orders<br>  WINDOW w AS (<br>    PARTITION BY shopify_customer_id<br>    ORDER BY day_num<br>    RANGE BETWEEN 1095 PRECEDING AND 1 PRECEDING   -- ~3 years, excludes current day<br>  )<br>)<br><br>-- 7) Assemble, filter to labeled window, sample ------------------------------<br>SELECT<br>  -- keys / reference (NOT model features — drop before training) -------------<br>  lc.shopify_order_line_id,<br>  lc.shopify_order_id,<br>  lc.shopify_customer_id,<br>  lc.order_created_date,<br>  lc.channel_type,<br><br>  -- LABEL --------------------------------------------------------------------<br>  lc.returned_within_90d,<br><br>  -- order context ------------------------------------------------------------<br>  oa.cart_size,                                                       -- numeric<br>  oa.style_cart_size,                                                 -- numeric<br>  oa.order_value,                                                     -- numeric<br>  lc.discount_amount,                                                 -- numeric: absolute $ off (validate: order-time only)<br>  SAFE_DIVIDE(lc.discount_amount, NULLIF(lc.gross_sales_amount, 0))   AS discount_rate,  -- numeric; scale-invariant<br>  SAFE_DIVIDE(lc.gross_sales_amount, NULLIF(lc.gross_qty, 0))         AS unit_price,     -- numeric<br>  EXTRACT(MONTH     FROM lc.order_created_date)                       AS order_month,    -- CATEGORICAL (1-12; seasonality)<br>  EXTRACT(DAYOFWEEK FROM lc.order_created_date)                       AS order_dow,      -- CATEGORICAL (BQ: 1=Sun..7=Sat)<br><br>  -- product / fit signals (RAW categoricals) ---------------------------------<br>  lc.style,                          -- CATEGORICAL<br>  lc.color,                          -- CATEGORICAL<br>  lc.shipping_state,                 -- CATEGORICAL<br>  lc.material,                       -- CATEGORICAL<br>  lc.merchandise_department,         -- CATEGORICAL<br>  lc.size,                           -- CATEGORICAL (with width + department, replaces fit_te)<br>  lc.width,                          -- CATEGORICAL<br>  lc.toe_shape,                      -- CATEGORICAL (footwear; NULL elsewhere)<br>  lc.store_name,                     -- CATEGORICAL (mostly retail signal, but eComm orders Website label and (Not Provided) label with varying return rates)<br><br>  -- customer history (point-in-time) -----------------------------------------<br>  ch.prior_orders,                                                    -- numeric<br>  ch.prior_returns,                                                   -- numeric<br>  ch.prior_exchanges,                                                 -- numeric<br>  SAFE_DIVIDE(ch.prior_return_units, NULLIF(ch.prior_units, 0))       AS prior_return_rate,  -- numeric<br>  CAST(ch.prior_orders = 0 AS INT64)                                  AS is_new_customer,    -- numeric flag (cold-start)<br>  DATE_DIFF(lc.order_created_date, ch.earliest_prior_order_date, DAY)      AS customer_tenure_days,<br><br>  -- behavioral (order composition) -------------------------------------------<br>  sb.size_bracket_count,                                              -- numeric<br>  cb.color_bracket_count                                              -- numeric<br><br>FROM line_ctx lc<br>JOIN order_agg     oa ON lc.shopify_order_id      = oa.shopify_order_id<br>JOIN cust_hist     ch ON lc.shopify_order_id      = ch.shopify_order_id<br>JOIN size_bracket  sb ON lc.shopify_order_id      = sb.shopify_order_id<br>                     AND lc.style = sb.style AND lc.color = sb.color<br>JOIN color_bracket cb ON lc.shopify_order_id      = cb.shopify_order_id<br>                     AND lc.style = cb.style AND lc.size = cb.size AND lc.width = cb.width<br><br>-- labeled window: matured rows only (full 90-day observation window).<br>-- This already prevents right-censoring — recent, not-yet-matured orders are excluded.<br>WHERE lc.order_created_date BETWEEN label_start AND label_end<br><br>-- random sample, natural class balance<br>QUALIFY ROW_NUMBER() OVER (<br>  ORDER BY FARM_FINGERPRINT(CONCAT(CAST(shopify_order_line_id AS STRING), 'seed_2')) <br>) &lt;= sample_rows;</pre>
+      </div>
+    </section>
+
+    <footer>
+      Return Propensity Model V4.0.1 · two channel-specific CatBoost models · Prepared by Will Gum · June 11, 2026<br>
+      Projected on 10,000 orders — eComm at 15.3% base rate (two-tier: 0.31 / 0.13), retail at 7.6% (single cut: 0.07).
+    </footer>
+
+  </div>
+
+  <script>
+    // --- Editable Google Sheet link: persists into the DOM so it survives "Save / Download page" ---
+    (function () {
+      var sf = document.getElementById('sheetfield');
+      var so = document.getElementById('sheetopen');
+      function syncLink() {
+        var v = (sf.innerText || '').trim();
+        if (/^https?:\/\/\S+/.test(v)) { so.setAttribute('href', v); so.style.display = 'inline'; }
+        else { so.style.display = 'none'; so.setAttribute('href', '#'); }
+      }
+      sf.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var t = (e.clipboardData || window.clipboardData).getData('text/plain').trim();
+        document.execCommand('insertText', false, t);
+      });
+      sf.addEventListener('input', syncLink);
+      syncLink();
+    })();
+
+    // --- Code block: paste as plain text; content lives in the DOM so it's captured on save/download ---
+    (function () {
+      var cb = document.getElementById('codeblock');
+      var status = document.getElementById('codestatus');
+      function refresh() {
+        var has = (cb.innerText || '').trim().length > 0;
+        if (has) { status.textContent = 'Saved to page ✓'; status.classList.add('saved'); }
+        else { status.textContent = 'Empty — paste your code below'; status.classList.remove('saved'); }
+      }
+      cb.addEventListener('paste', function (e) {
+        e.preventDefault();
+        var t = (e.clipboardData || window.clipboardData).getData('text/plain');
+        document.execCommand('insertText', false, t);
+      });
+      cb.addEventListener('input', refresh);
+      refresh();
+    })();
+
+    // --- Download the entire page (with pasted code + link baked in) as one HTML file ---
+    (function () {
+      document.getElementById('dlbtn').addEventListener('click', function () {
+        var html = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        var blob = new Blob([html], { type: 'text/html' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'return-propensity-dashboard.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      });
+    })();
+
+    // --- Shared helpers + two model explorers (eComm two-tier, retail single-cut) ---
+    (function () {
+      var N = 10000, STEP = 0.005;
+      var HX0 = 56, HX1 = 700, SMAX = 0.5, HY0 = 312, HTOP = 18, BW = 0.0125, NS = 'http://www.w3.org/2000/svg';
+      function hx(s) { return HX0 + (s / SMAX) * (HX1 - HX0); }
+      function fmt(n) { return Math.round(n).toLocaleString('en-US'); }
+      function pct(x) { return (x * 100).toFixed(1) + '%'; }
+      function set(id, v) { var e = document.getElementById(id); if (e) e.textContent = v; }
+      function interp(anchors, thr) {
+        for (var i = 0; i < anchors.length - 1; i++) {
+          var a = anchors[i], b = anchors[i + 1];
+          if (thr >= a[0] && thr <= b[0]) {
+            var f = (thr - a[0]) / (b[0] - a[0]);
+            return { TP: a[1] + f * (b[1] - a[1]), FP: a[2] + f * (b[2] - a[2]) };
+          }
+        }
+        return { TP: 0, FP: 0 };
+      }
+      function drawHist(prefix, bins, vmax) {
+        var hy = function (v) { return HY0 - (v / vmax) * (HY0 - HTOP); };
+        var yg = document.getElementById(prefix + 'histY');
+        if (yg) {
+          var step = vmax <= 3000 ? 1000 : 2000;
+          for (var v = 0; v <= vmax + 1; v += step) {
+            var y = hy(v);
+            if (v > 0) { var ln = document.createElementNS(NS, 'line'); ln.setAttribute('x1', 56); ln.setAttribute('x2', 700); ln.setAttribute('y1', y); ln.setAttribute('y2', y); ln.setAttribute('stroke', '#F0ECE7'); yg.appendChild(ln); }
+            var tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', 50); tx.setAttribute('y', y + 3); tx.setAttribute('text-anchor', 'end'); tx.setAttribute('font-size', '10'); tx.setAttribute('fill', '#656563'); tx.textContent = v.toLocaleString('en-US'); yg.appendChild(tx);
+          }
+        }
+        var g = document.getElementById(prefix + 'histBars'); if (!g) return;
+        var w = Math.max(2, hx(BW) - hx(0) - 2);
+        bins.forEach(function (b) {
+          var x = hx(b[0]) + 1, nr = b[1], r = b[2];
+          var rNR = document.createElementNS(NS, 'rect'); rNR.setAttribute('x', x); rNR.setAttribute('y', hy(nr)); rNR.setAttribute('width', w); rNR.setAttribute('height', HY0 - hy(nr)); rNR.setAttribute('fill', '#69757C'); g.appendChild(rNR);
+          var rR = document.createElementNS(NS, 'rect'); rR.setAttribute('x', x); rR.setAttribute('y', hy(nr + r)); rR.setAttribute('width', w); rR.setAttribute('height', hy(nr) - hy(nr + r)); rR.setAttribute('fill', '#F6957D'); g.appendChild(rR);
+        });
+      }
+      function posLine(lineId, labId, score, label) {
+        var x = hx(score), ln = document.getElementById(lineId), lb = document.getElementById(labId);
+        if (ln) { ln.setAttribute('x1', x); ln.setAttribute('x2', x); }
+        if (lb) { lb.setAttribute('x', x); lb.textContent = label + ' ' + score.toFixed(2); }
+      }
+
+      // ===== eComm: two-tier =====
+      (function () {
+        var RETURNS = 1530;
+        var ANCHORS = [[0.00, 1530, 8470], [0.13, 1337, 2351], [0.31, 566, 463], [1.00, 0, 0]];
+        var DEF_HI = 0.31, DEF_LO = 0.13;
+        var hiS = document.getElementById('hiThr'), loS = document.getElementById('loThr');
+        var EBINS = [[0.035,2758,42],[0.0475,870,30],[0.06,568,32],[0.0725,483,37],[0.085,436,44],[0.0975,418,52],[0.11,487,73],[0.1225,400,70],[0.135,357,73],[0.1475,325,75],[0.16,301,79],[0.1725,271,79],[0.185,226,74],[0.1975,206,74],[0.21,179,71],[0.2225,153,67],[0.235,135,65],[0.2475,118,62],[0.26,102,58],[0.2725,93,57],[0.285,84,56],[0.2975,70,50],[0.31,62,48],[0.3225,51,44],[0.335,44,41],[0.3475,38,37],[0.36,31,34],[0.3725,25,30],[0.385,22,28],[0.3975,19,26],[0.41,16,24],[0.4225,13,22],[0.435,11,19],[0.4475,10,18],[0.46,7,15],[0.4725,6,12],[0.485,3,9]];
+        drawHist('', EBINS, 2900);
+        function render(hi, lo) {
+          if (lo > hi - STEP) lo = hi - STEP;
+          hiS.value = hi.toFixed(3); loS.value = lo.toFixed(3);
+          var H = interp(ANCHORS, hi), T = interp(ANCHORS, lo);
+          var hiTP = H.TP, hiFP = H.FP, hiFlag = hiTP + hiFP;
+          var totTP = T.TP, totFP = T.FP, totFlag = totTP + totFP;
+          var loTP = totTP - hiTP, loFP = totFP - hiFP, loFlag = totFlag - hiFlag;
+          var hiLabel = '≥ ' + hi.toFixed(2);
+          set('hiThrVal', hiLabel); set('hiThrSub', hiLabel);
+          set('loThrVal', lo.toFixed(2)); set('loRangeSub', lo.toFixed(2) + ' – ' + hi.toFixed(2));
+          set('hiFlagged', fmt(hiFlag)); set('hiTP', fmt(hiTP)); set('hiFP', fmt(hiFP));
+          set('hiPrec', hiFlag > 0 ? pct(hiTP / hiFlag) : '–'); set('hiRecall', pct(hiTP / RETURNS));
+          set('loDropped', fmt(RETURNS - hiTP)); set('loFlagged', fmt(loFlag));
+          set('loTP', fmt(loTP)); set('loFP', fmt(loFP));
+          set('loPrec', loFlag > 0 ? pct(loTP / loFlag) : '–');
+          set('loRecall', (RETURNS - hiTP) > 0 ? pct(loTP / (RETURNS - hiTP)) : '–');
+          set('totFlagged', fmt(totFlag)); set('totTP', fmt(totTP));
+          set('totRecall', pct(totTP / RETURNS)); set('totFP', fmt(totFP)); set('totMissed', fmt(RETURNS - totTP));
+          set('kpiFlagged', fmt(totFlag)); set('kpiFlaggedPct', pct(totFlag / N));
+          set('kpiCaught', fmt(totTP)); set('kpiRecall', pct(totTP / RETURNS));
+          set('kpiPrec', totFlag > 0 ? pct(totTP / totFlag) : '–'); set('kpiMissed', fmt(RETURNS - totTP));
+          posLine('histLoLine', 'histLoLab', lo, 'Low'); posLine('histHiLine', 'histHiLab', hi, 'High');
+        }
+        hiS.addEventListener('input', function () { render(parseFloat(hiS.value), parseFloat(loS.value)); });
+        loS.addEventListener('input', function () { render(parseFloat(hiS.value), parseFloat(loS.value)); });
+        document.getElementById('resetBtn').addEventListener('click', function () { render(DEF_HI, DEF_LO); });
+        render(DEF_HI, DEF_LO);
+      })();
+
+      // ===== Retail: single cut =====
+      (function () {
+        var RETURNS = 760;
+        var ANCHORS = [[0.00, 760, 9240], [0.07, 471, 1885], [1.00, 0, 0]];
+        var DEF = 0.07;
+        var s = document.getElementById('r_thr');
+        var RBINS = [[0.035,4222,178],[0.0475,2270,130],[0.06,886,64],[0.0725,459,41],[0.085,271,29],[0.0975,205,25],[0.11,158,22],[0.1225,130,20],[0.135,102,18],[0.1475,84,16],[0.16,70,15],[0.1725,57,13],[0.185,48,12],[0.1975,39,11],[0.21,32,10],[0.2225,26,9],[0.235,22,8],[0.2475,18,7],[0.26,14,6],[0.2725,12,5],[0.285,10,4],[0.2975,8,4],[0.31,7,3],[0.3225,6,3],[0.335,5,3],[0.3475,4,3],[0.36,4,2],[0.3725,3,2],[0.385,3,2],[0.3975,2,2],[0.41,2,2],[0.4225,2,1],[0.435,2,1],[0.4475,2,1],[0.46,1,1],[0.4725,1,1],[0.485,1,1]];
+        drawHist('r', RBINS, 4600);
+        function render(thr) {
+          s.value = thr.toFixed(3);
+          var C = interp(ANCHORS, thr);
+          var TP = C.TP, FP = C.FP, flag = TP + FP, FN = RETURNS - TP, TN = N - RETURNS - FP;
+          set('r_thrVal', '≥ ' + thr.toFixed(2));
+          set('r_TP', fmt(TP)); set('r_FN', fmt(FN)); set('r_FP', fmt(FP)); set('r_TN', fmt(TN));
+          set('r_recall', pct(TP / RETURNS)); set('r_prec', flag > 0 ? pct(TP / flag) : '–');
+          set('r_flagShare', pct(flag / N)); set('r_flagCount', fmt(flag));
+          set('r_kpiFlagged', fmt(flag)); set('r_kpiFlaggedPct', pct(flag / N));
+          set('r_kpiCaught', fmt(TP)); set('r_kpiRecall', pct(TP / RETURNS));
+          set('r_kpiPrec', flag > 0 ? pct(TP / flag) : '–'); set('r_kpiMissed', fmt(FN));
+          posLine('rhistLine', 'rhistLab', thr, 'Cut');
+        }
+        s.addEventListener('input', function () { render(parseFloat(s.value)); });
+        document.getElementById('r_resetBtn').addEventListener('click', function () { render(DEF); });
+        render(DEF);
+      })();
+
+      // ===== Tabs =====
+      (function () {
+        var btns = document.querySelectorAll('.tabbtn');
+        btns.forEach(function (b) {
+          b.addEventListener('click', function () {
+            btns.forEach(function (x) { x.classList.remove('active'); });
+            b.classList.add('active');
+            var pane = b.getAttribute('data-pane');
+            document.getElementById('pane-ecomm').hidden = (pane !== 'ecomm');
+            document.getElementById('pane-retail').hidden = (pane !== 'retail');
+          });
+        });
+      })();
+    })();
+  </script>
+
+
+</body></html>
