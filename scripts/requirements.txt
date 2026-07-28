@@ -1,0 +1,21 @@
+# Return Propensity Model — runtime dependencies.
+#
+# IMPORTANT: catboost and scikit-learn must match the versions the artifact was
+# trained with. The artifact is a pickle of fitted CatBoost + sklearn objects;
+# loading it under a different major/minor version can fail or silently misbehave.
+# train.py prints the exact versions it used — pin them here after each retrain.
+
+catboost>=1.2
+scikit-learn>=1.6        # FrozenEstimator requires 1.6+
+pandas>=2.0
+numpy>=1.24
+joblib>=1.3
+
+# BigQuery I/O
+google-cloud-bigquery>=3.11
+google-cloud-bigquery-storage>=2.22   # fast DataFrame downloads
+db-dtypes>=1.1                        # BigQuery DATE/TIME -> pandas
+pyarrow>=12.0
+
+# Optional: only needed when RPM_ARTIFACT_URI points at gs://
+google-cloud-storage>=2.10
