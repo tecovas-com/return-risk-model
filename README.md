@@ -32,8 +32,18 @@ RPM Model/
 │       └── model.py             # threshold tuning, training, artifact build, scoring
 ├── artifact/
 │   └── RPM_model_artifact.joblib   # current model bundle (v5.0.4)
-└── archive/                     # original notebooks + prior SQL revisions (reference only)
+└── archive/                     # reference only -- NOT part of run/score/retrain
+    ├── Load_Run_CatBoostClassifier.ipynb            # original notebooks
+    ├── Train_Export_V504_CatBoostClassifier.ipynb
+    ├── return_propensity_feature_extract_v504.sql   # pre-consolidation training SQL
+    ├── RPM_extract_week.sql                         # pre-consolidation scoring SQL
+    ├── return-propensity-performance-dashboard.html
+    └── RPM_model_artifact.2026-06-22.joblib         # previous artifact
 ```
+
+> The two archived `.sql` files still contain the `gross_product_quantity > 0`
+> predicate that zeroed the return label. They are kept for reference only —
+> do not copy filters out of them. `sql/` is the source of truth.
 
 ---
 
