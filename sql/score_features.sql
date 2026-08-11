@@ -42,7 +42,18 @@ line_base AS (
   FROM `tecovas-prod-edw.core.orders` o
   WHERE o.order_created_date >= history_start
     AND o.channel_type NOT IN ('Corporate Sales', 'Wholesale', 'Event')
-    AND o.gross_product_quantity > 0   -- drop shipping / adjustment lines
+    -- 2026-08-11 LABEL FIX (train/serve parity): restored the original line filters
+    -- from the validated 2026-06-24 extract, matching sql/train_features.sql.
+    -- This file previously carried `gross_product_quantity > 0` under the same
+    -- "drop shipping lines" intent. That predicate is NOT equivalent: returns and
+    -- exchanges are booked as SEPARATE rows carrying zero gross quantity, so it
+    -- deleted every return/exchange event from line_base. There is no label here,
+    -- but cust_hist below is built from these rows -- so prior_returns,
+    -- prior_return_units and prior_return_rate were all scored as 0/NULL while the
+    -- model was TRAINED on their real values. That is silent train/serve skew.
+    -- Keep this filter identical to sql/train_features.sql.
+    AND o.gross_shipping_revenue = 0   -- drop shipping lines (keeps return events)
+    AND o.shopify_customer_id > 0      -- drop guest / unattributed orders
   GROUP BY o.shopify_order_line_id
 ),
 
