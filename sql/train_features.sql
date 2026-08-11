@@ -51,7 +51,16 @@ line_base AS (
   FROM `tecovas-prod-edw.core.orders` o
   WHERE o.order_created_date >= history_start
     AND o.channel_type NOT IN ('Corporate Sales', 'Wholesale', 'Event')
-    AND o.gross_product_quantity > 0   -- drop shipping / adjustment lines
+    -- 2026-08-11 LABEL FIX: restored the original line filters from the validated
+    -- 2026-06-24 extract.
+    -- This file previously carried `gross_product_quantity > 0` under the same
+    -- "drop shipping lines" intent. That predicate is NOT equivalent: returns and
+    -- exchanges are booked as SEPARATE rows carrying zero gross quantity, so it
+    -- deleted every return/exchange event before the label above could aggregate
+    -- it -- driving returned_within_90d to 0 on every row, silently and with no
+    -- error. Do not reintroduce it.
+    AND o.gross_shipping_revenue = 0   -- drop shipping lines (keeps return events)
+    AND o.shopify_customer_id > 0      -- drop guest / unattributed orders
   GROUP BY o.shopify_order_line_id
 ),
 
